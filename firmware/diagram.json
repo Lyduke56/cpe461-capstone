@@ -1,0 +1,512 @@
+{
+    "version":  1,
+    "author":  "CPE461 Smart House",
+    "editor":  "wokwi",
+    "parts":  [
+                  {
+                      "type":  "board-esp32-devkit-c-v4",
+                      "id":  "esp",
+                      "top":  0,
+                      "left":  0,
+                      "attrs":  {
+
+                                }
+                  },
+                  {
+                      "type":  "wokwi-servo",
+                      "id":  "gateLeft",
+                      "top":  -100,
+                      "left":  320,
+                      "attrs":  {
+                                    "name":  "Gate left"
+                                }
+                  },
+                  {
+                      "type":  "wokwi-servo",
+                      "id":  "gateRight",
+                      "top":  -100,
+                      "left":  520,
+                      "attrs":  {
+                                    "name":  "Gate right"
+                                }
+                  },
+                  {
+                      "type":  "wokwi-servo",
+                      "id":  "doorServo",
+                      "top":  200,
+                      "left":  320,
+                      "attrs":  {
+                                    "name":  "Door"
+                                }
+                  },
+                  {
+                      "type":  "wokwi-slide-switch",
+                      "id":  "gateA",
+                      "top":  20,
+                      "left":  320,
+                      "attrs":  {
+                                    "value":  "1",
+                                    "label":  "Gate A: LOW = detected"
+                                }
+                  },
+                  {
+                      "type":  "wokwi-slide-switch",
+                      "id":  "gateB",
+                      "top":  20,
+                      "left":  520,
+                      "attrs":  {
+                                    "value":  "1",
+                                    "label":  "Gate B: LOW = detected"
+                                }
+                  },
+                  {
+                      "type":  "wokwi-slide-switch",
+                      "id":  "outside",
+                      "top":  310,
+                      "left":  320,
+                      "attrs":  {
+                                    "value":  "1",
+                                    "label":  "Door outside: LOW = detected"
+                                }
+                  },
+                  {
+                      "type":  "wokwi-slide-switch",
+                      "id":  "inside",
+                      "top":  310,
+                      "left":  560,
+                      "attrs":  {
+                                    "value":  "1",
+                                    "label":  "Door inside: LOW = detected"
+                                }
+                  },
+                  {
+                      "type":  "wokwi-pushbutton",
+                      "id":  "gateButton",
+                      "top":  0,
+                      "left":  730,
+                      "attrs":  {
+                                    "color":  "blue",
+                                    "label":  "Gate toggle"
+                                }
+                  },
+                  {
+                      "type":  "wokwi-pushbutton",
+                      "id":  "doorButton",
+                      "top":  280,
+                      "left":  730,
+                      "attrs":  {
+                                    "color":  "blue",
+                                    "label":  "Door toggle / disarm"
+                                }
+                  },
+                  {
+                      "type":  "wokwi-led",
+                      "id":  "autoLed",
+                      "top":  200,
+                      "left":  470,
+                      "attrs":  {
+                                    "color":  "green"
+                                }
+                  },
+                  {
+                      "type":  "wokwi-resistor",
+                      "id":  "autoLedR",
+                      "top":  260,
+                      "left":  470,
+                      "attrs":  {
+                                    "value":  "220"
+                                }
+                  },
+                  {
+                      "type":  "wokwi-led",
+                      "id":  "securityLed",
+                      "top":  200,
+                      "left":  560,
+                      "attrs":  {
+                                    "color":  "red"
+                                }
+                  },
+                  {
+                      "type":  "wokwi-resistor",
+                      "id":  "securityLedR",
+                      "top":  260,
+                      "left":  560,
+                      "attrs":  {
+                                    "value":  "220"
+                                }
+                  },
+                  {
+                      "type":  "wokwi-led",
+                      "id":  "lampLed",
+                      "top":  520,
+                      "left":  340,
+                      "attrs":  {
+                                    "color":  "white"
+                                }
+                  },
+                  {
+                      "type":  "wokwi-resistor",
+                      "id":  "lampLedR",
+                      "top":  580,
+                      "left":  340,
+                      "attrs":  {
+                                    "value":  "220"
+                                }
+                  },
+                  {
+                      "type":  "wokwi-photoresistor-sensor",
+                      "id":  "ldr",
+                      "top":  480,
+                      "left":  500,
+                      "attrs":  {
+                                    "lux":  "500"
+                                }
+                  },
+                  {
+                      "type":  "wokwi-buzzer",
+                      "id":  "buzzer",
+                      "top":  480,
+                      "left":  730,
+                      "attrs":  {
+                                    "volume":  "0.15"
+                                }
+                  }
+              ],
+    "connections":  [
+                        [
+                            "gateLeft:PWM",
+                            "esp:18",
+                            "green",
+                            [
+
+                            ]
+                        ],
+                        [
+                            "gateLeft:V+",
+                            "esp:5V",
+                            "red",
+                            [
+
+                            ]
+                        ],
+                        [
+                            "gateLeft:GND",
+                            "esp:GND.1",
+                            "black",
+                            [
+
+                            ]
+                        ],
+                        [
+                            "gateRight:PWM",
+                            "esp:19",
+                            "green",
+                            [
+
+                            ]
+                        ],
+                        [
+                            "gateRight:V+",
+                            "esp:5V",
+                            "red",
+                            [
+
+                            ]
+                        ],
+                        [
+                            "gateRight:GND",
+                            "esp:GND.1",
+                            "black",
+                            [
+
+                            ]
+                        ],
+                        [
+                            "doorServo:PWM",
+                            "esp:21",
+                            "green",
+                            [
+
+                            ]
+                        ],
+                        [
+                            "doorServo:V+",
+                            "esp:5V",
+                            "red",
+                            [
+
+                            ]
+                        ],
+                        [
+                            "doorServo:GND",
+                            "esp:GND.1",
+                            "black",
+                            [
+
+                            ]
+                        ],
+                        [
+                            "gateA:1",
+                            "esp:GND.1",
+                            "black",
+                            [
+
+                            ]
+                        ],
+                        [
+                            "gateA:3",
+                            "esp:3V3",
+                            "red",
+                            [
+
+                            ]
+                        ],
+                        [
+                            "gateA:2",
+                            "esp:32",
+                            "green",
+                            [
+
+                            ]
+                        ],
+                        [
+                            "gateB:1",
+                            "esp:GND.1",
+                            "black",
+                            [
+
+                            ]
+                        ],
+                        [
+                            "gateB:3",
+                            "esp:3V3",
+                            "red",
+                            [
+
+                            ]
+                        ],
+                        [
+                            "gateB:2",
+                            "esp:33",
+                            "green",
+                            [
+
+                            ]
+                        ],
+                        [
+                            "outside:1",
+                            "esp:GND.1",
+                            "black",
+                            [
+
+                            ]
+                        ],
+                        [
+                            "outside:3",
+                            "esp:3V3",
+                            "red",
+                            [
+
+                            ]
+                        ],
+                        [
+                            "outside:2",
+                            "esp:34",
+                            "green",
+                            [
+
+                            ]
+                        ],
+                        [
+                            "inside:1",
+                            "esp:GND.1",
+                            "black",
+                            [
+
+                            ]
+                        ],
+                        [
+                            "inside:3",
+                            "esp:3V3",
+                            "red",
+                            [
+
+                            ]
+                        ],
+                        [
+                            "inside:2",
+                            "esp:35",
+                            "green",
+                            [
+
+                            ]
+                        ],
+                        [
+                            "gateButton:1.l",
+                            "esp:27",
+                            "green",
+                            [
+
+                            ]
+                        ],
+                        [
+                            "gateButton:2.l",
+                            "esp:GND.1",
+                            "black",
+                            [
+
+                            ]
+                        ],
+                        [
+                            "doorButton:1.l",
+                            "esp:14",
+                            "green",
+                            [
+
+                            ]
+                        ],
+                        [
+                            "doorButton:2.l",
+                            "esp:GND.1",
+                            "black",
+                            [
+
+                            ]
+                        ],
+                        [
+                            "esp:22",
+                            "autoLedR:1",
+                            "green",
+                            [
+
+                            ]
+                        ],
+                        [
+                            "autoLedR:2",
+                            "autoLed:A",
+                            "green",
+                            [
+
+                            ]
+                        ],
+                        [
+                            "autoLed:C",
+                            "esp:GND.1",
+                            "black",
+                            [
+
+                            ]
+                        ],
+                        [
+                            "esp:4",
+                            "securityLedR:1",
+                            "green",
+                            [
+
+                            ]
+                        ],
+                        [
+                            "securityLedR:2",
+                            "securityLed:A",
+                            "green",
+                            [
+
+                            ]
+                        ],
+                        [
+                            "securityLed:C",
+                            "esp:GND.1",
+                            "black",
+                            [
+
+                            ]
+                        ],
+                        [
+                            "esp:25",
+                            "lampLedR:1",
+                            "green",
+                            [
+
+                            ]
+                        ],
+                        [
+                            "lampLedR:2",
+                            "lampLed:A",
+                            "green",
+                            [
+
+                            ]
+                        ],
+                        [
+                            "lampLed:C",
+                            "esp:GND.1",
+                            "black",
+                            [
+
+                            ]
+                        ],
+                        [
+                            "ldr:AO",
+                            "esp:36",
+                            "green",
+                            [
+
+                            ]
+                        ],
+                        [
+                            "ldr:VCC",
+                            "esp:3V3",
+                            "red",
+                            [
+
+                            ]
+                        ],
+                        [
+                            "ldr:GND",
+                            "esp:GND.1",
+                            "black",
+                            [
+
+                            ]
+                        ],
+                        [
+                            "buzzer:1",
+                            "esp:23",
+                            "green",
+                            [
+
+                            ]
+                        ],
+                        [
+                            "buzzer:2",
+                            "esp:GND.1",
+                            "black",
+                            [
+
+                            ]
+                        ],
+                        [
+                            "esp:TX",
+                            "$serialMonitor:RX",
+                            "",
+                            [
+
+                            ]
+                        ],
+                        [
+                            "esp:RX",
+                            "$serialMonitor:TX",
+                            "",
+                            [
+
+                            ]
+                        ]
+                    ],
+    "dependencies":  {
+
+                     },
+    "serialMonitor":  {
+                          "newline":  "lf",
+                          "display":  "always"
+                      }
+}

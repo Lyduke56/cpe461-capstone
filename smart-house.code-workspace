@@ -1,0 +1,4 @@
+{
+  "folders": [{"path":"firmware"},{"path":"app"},{"name":"Project docs and broker","path":"."}],
+  "extensions":{"recommendations":["platformio.platformio-ide","wokwi.wokwi-vscode","Dart-Code.flutter"]}
+}
