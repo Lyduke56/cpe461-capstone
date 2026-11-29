@@ -55,7 +55,7 @@
       "left": -419.3,
       "attrs": {
         "value": "1",
-        "label": "Door outside: LOW = detected"
+        "label": "IR Door Outside: LOW = detected"
       }
     },
     {
@@ -65,7 +65,7 @@
       "left": -419.3,
       "attrs": {
         "value": "1",
-        "label": "Door inside: LOW = detected"
+        "label": "IR Door Inside: LOW = detected"
       }
     },
     {
@@ -130,7 +130,7 @@
       "left": -419.3,
       "attrs": {
         "value": "1",
-        "label": "Gate A: LOW = detected"
+        "label": "IR Gate A: LOW = detected"
       }
     },
     {
@@ -140,7 +140,7 @@
       "left": -420,
       "attrs": {
         "value": "1",
-        "label": "Gate B: LOW = detected"
+        "label": "IR Gate B: LOW = detected"
       }
     },
     {
