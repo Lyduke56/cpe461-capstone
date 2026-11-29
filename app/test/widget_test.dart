@@ -29,7 +29,7 @@ void main() {
       expect(find.text('Smart gate'), findsOneWidget);
       await tester.tap(find.byTooltip('Settings'));
       await tester.pumpAndSettle();
-      expect(find.text('AWS IoT endpoint'), findsOneWidget);
+      expect(find.text('Broker IP address'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
     },
