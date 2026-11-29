@@ -30,9 +30,9 @@ class MqttService extends ChangeNotifier {
         profiles[kind] = ConnectionProfile.defaults(kind);
       }
     }
-    active = preferences.getString('active') == ProfileKind.local.name
-        ? ProfileKind.local
-        : ProfileKind.cloud;
+    active = preferences.getString('active') == ProfileKind.cloud.name
+        ? ProfileKind.cloud
+        : ProfileKind.local;
     suffix =
         preferences.getString('clientSuffix') ??
         Random.secure().nextInt(0x7fffffff).toRadixString(16);
