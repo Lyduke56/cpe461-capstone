@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import 'core/mqtt_service.dart';
+import 'core/app_theme.dart';
+import 'core/motion.dart';
 import 'features/dashboard/dashboard_screen.dart';
 import 'features/gate/gate_screen.dart';
 import 'features/gate/gate_provider.dart';
@@ -61,12 +63,7 @@ class _HouseAppState extends State<HouseApp> {
       title: 'Smart House',
       debugShowCheckedModeBanner: false,
       scaffoldMessengerKey: messenger,
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xff266653)),
-        scaffoldBackgroundColor: const Color(0xfff5f6f2),
-        appBarTheme: const AppBarTheme(backgroundColor: Color(0xfff5f6f2)),
-      ),
+      theme: houseTheme(),
       home: const _Shell(),
     ),
   );
@@ -86,45 +83,114 @@ class _Shell extends StatefulWidget {
 
 class _ShellState extends State<_Shell> {
   int index = 0;
-  final screens = const [
-    DashboardScreen(),
-    GateScreen(),
-    DoorScreen(),
-    LampScreen(),
-    ActivityScreen(),
-  ];
+  void select(int value) => setState(() => index = value);
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: const Text(
-        'Smart House',
-        style: TextStyle(fontWeight: FontWeight.w700),
-      ),
-      actions: [
-        IconButton(
-          tooltip: 'Settings',
-          onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
+  Widget build(BuildContext context) {
+    final wide = MediaQuery.sizeOf(context).width >= 840;
+    final screens = [
+      DashboardScreen(onNavigate: select),
+      const GateScreen(),
+      const DoorScreen(),
+      const LampScreen(),
+      const ActivityScreen(),
+    ];
+    final content = PageReveal(
+      page: index,
+      child: IndexedStack(index: index, children: screens),
+    );
+    return Scaffold(
+      appBar: AppBar(
+        title: const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.spa_outlined, color: houseGreen, size: 22),
+            SizedBox(width: 10),
+            Flexible(
+              child: Text(
+                'Smart House',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          IconButton(
+            tooltip: 'Settings',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const SettingsScreen()),
+            ),
+            icon: const Icon(Icons.settings_outlined),
           ),
-          icon: const Icon(Icons.settings_outlined),
-        ),
-      ],
-    ),
-    body: IndexedStack(index: index, children: screens),
-    bottomNavigationBar: NavigationBar(
-      selectedIndex: index,
-      onDestinationSelected: (value) => setState(() => index = value),
-      destinations: const [
-        NavigationDestination(
-          icon: Icon(Icons.home_outlined),
-          selectedIcon: Icon(Icons.home),
-          label: 'Dashboard',
-        ),
-        NavigationDestination(icon: Icon(Icons.fence), label: 'Gate'),
-        NavigationDestination(icon: Icon(Icons.door_front_door), label: 'Door'),
-        NavigationDestination(icon: Icon(Icons.light), label: 'Lamp'),
-        NavigationDestination(icon: Icon(Icons.history), label: 'Activity'),
-      ],
-    ),
-  );
+        ],
+      ),
+      body: SafeArea(
+        child: wide
+            ? Row(
+                children: [
+                  NavigationRail(
+                    selectedIndex: index,
+                    onDestinationSelected: select,
+                    labelType: NavigationRailLabelType.all,
+                    destinations: const [
+                      NavigationRailDestination(
+                        icon: Icon(Icons.home_outlined),
+                        selectedIcon: Icon(Icons.home),
+                        label: Text('Home'),
+                      ),
+                      NavigationRailDestination(
+                        icon: Icon(Icons.fence),
+                        label: Text('Gate'),
+                      ),
+                      NavigationRailDestination(
+                        icon: Icon(Icons.door_front_door),
+                        label: Text('Door'),
+                      ),
+                      NavigationRailDestination(
+                        icon: Icon(Icons.light),
+                        label: Text('Lamp'),
+                      ),
+                      NavigationRailDestination(
+                        icon: Icon(Icons.history),
+                        label: Text('Activity'),
+                      ),
+                    ],
+                  ),
+                  const VerticalDivider(width: 1),
+                  Expanded(child: content),
+                ],
+              )
+            : content,
+      ),
+      bottomNavigationBar: wide
+          ? null
+          : DecoratedBox(
+              decoration: const BoxDecoration(
+                border: Border(top: BorderSide(color: houseLine)),
+              ),
+              child: NavigationBar(
+                selectedIndex: index,
+                onDestinationSelected: select,
+                destinations: const [
+                  NavigationDestination(
+                    icon: Icon(Icons.home_outlined),
+                    selectedIcon: Icon(Icons.home),
+                    label: 'Home',
+                  ),
+                  NavigationDestination(icon: Icon(Icons.fence), label: 'Gate'),
+                  NavigationDestination(
+                    icon: Icon(Icons.door_front_door),
+                    label: 'Door',
+                  ),
+                  NavigationDestination(icon: Icon(Icons.light), label: 'Lamp'),
+                  NavigationDestination(
+                    icon: Icon(Icons.history),
+                    label: 'Activity',
+                  ),
+                ],
+              ),
+            ),
+    );
+  }
 }

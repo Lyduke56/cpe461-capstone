@@ -194,15 +194,21 @@ Events include their source; state changes and LDR averages print separately.
 
 From app/, run `flutter analyze`, `flutter test`, then `flutter run`.
 Choose an Android phone/emulator with `flutter devices` if necessary.
-The app defaults to Cloud. Settings switches profiles and saves both profiles;
-Save & Reconnect applies edited fields. The test result line reports the
-connection outcome, and missing certificate assets are reported in Cloud.
+Settings keeps separate Cloud and Local profiles. Switching profile tabs preserves
+drafts without changing the active connection; Save & Reconnect saves and activates
+the selected profile. Connection feedback reports broker/device readiness and
+errors, and missing certificate assets are reported in Cloud.
 
-The Dashboard shows broker/device availability and summary actions. Feature
-screens have sensor readings, animations, mode controls and alarm disarming.
-Activity holds the newest 200 events from this app session. Controls require
+Home shows broker/device availability, quick controls, device shortcuts and recent
+activity. Feature screens group status, controls, sensors, mode guidance and alarm
+disarming. Activity holds the newest 200 events from this app session, with device
+and severity filters and confirmation before clearing history. Controls require
 a connected broker, online house and all three feature statuses. Commands wait
 for a new matching status and time out after five seconds.
+
+The [UI/UX improvement plan](docs/ui-ux-plan.md) describes the shared visual system
+and validation. Phone navigation adapts to a rail on larger displays; layouts are
+checked on narrow phones, with enlarged text, and on tablets.
 
 Android INTERNET and notification permissions are declared. Android 13+
 notification permission is requested at runtime. Cleartext transport is explicitly

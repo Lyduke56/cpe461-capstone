@@ -13,6 +13,12 @@ import 'package:smart_house/core/notification_service.dart';
 import 'package:smart_house/models/gate_status.dart';
 import 'package:smart_house/models/door_status.dart';
 import 'package:smart_house/models/lamp_status.dart';
+import 'package:smart_house/models/house_event.dart';
+
+class PreviewService extends MqttService {
+  PreviewService(super.preferences, super.notifications);
+  void refresh() => notifyListeners();
+}
 
 void main() {
   testWidgets('phone feature layouts fit and can be previewed', (tester) async {
@@ -20,6 +26,9 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     // Real fonts are only needed when exporting previews; normal tests use Flutter test fonts.
     if (const bool.fromEnvironment('CAPTURE_PREVIEWS')) {
+      await (FontLoader(
+        'Lora',
+      )..addFont(rootBundle.load('assets/fonts/Lora-Variable.ttf'))).load();
       final artifacts = File(Platform.resolvedExecutable)
           .parent
           .parent
@@ -44,7 +53,7 @@ void main() {
     }
     SharedPreferences.setMockInitialValues({});
     final service =
-        MqttService(
+        PreviewService(
             await SharedPreferences.getInstance(),
             NotificationService(),
           )
@@ -60,6 +69,24 @@ void main() {
             false,
           )
           ..lamp = const LampStatus(true, LampMode.auto, 2800);
+    service.events.addAll([
+      HouseEvent(
+        feature: 'door',
+        level: 'info',
+        code: 'DOOR_VISITOR',
+        message: 'A visitor is at the front door.',
+        uptime: 120,
+        receivedAt: DateTime(2026, 11, 29, 10, 32),
+      ),
+      HouseEvent(
+        feature: 'gate',
+        level: 'warning',
+        code: 'GATE_OBSTRUCTION',
+        message: 'Gate closing paused. Check the gateway.',
+        uptime: 90,
+        receivedAt: DateTime(2026, 11, 29, 10, 30),
+      ),
+    ]);
     final boundary = GlobalKey();
     await tester.pumpWidget(
       RepaintBoundary(
@@ -94,6 +121,37 @@ void main() {
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
     await capture('settings');
+    await tester.tap(find.text('Cloud').last);
+    await tester.pumpAndSettle();
+    await capture('settings-cloud');
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Home').last);
+    await tester.pumpAndSettle();
+    service.door = const DoorStatus(
+      DoorState.closed,
+      DoorMode.security,
+      true,
+      false,
+      false,
+      false,
+    );
+    service.refresh();
+    await tester.pumpAndSettle();
+    await capture('alarm');
+    service.broker = BrokerState.disconnected;
+    service.houseOnline = false;
+    service.door = const DoorStatus(
+      DoorState.closed,
+      DoorMode.security,
+      false,
+      false,
+      false,
+      false,
+    );
+    service.refresh();
+    await tester.pumpAndSettle();
+    await capture('offline');
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();
   });

@@ -18,5 +18,10 @@ dev_dependencies:
   flutter_lints: 5.0.0
 flutter:
   uses-material-design: true
+  fonts:
+    - family: Lora
+      fonts:
+        - asset: assets/fonts/Lora-Variable.ttf
   assets:
     - assets/certs/
+    - assets/fonts/OFL-Lora.txt
