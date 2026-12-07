@@ -2,7 +2,8 @@
 #include <stdint.h>
 namespace cfg {
 constexpr int GATE_LEFT_PIN = 18, GATE_RIGHT_PIN = 19, DOOR_PIN = 21;
-constexpr int GATE_A_PIN = 34, GATE_B_PIN = 35, OUTSIDE_PIN = 33, INSIDE_PIN = -1;
+constexpr int GATE_A_PIN = 34, GATE_B_PIN = 35, OUTSIDE_TRIG_PIN = 26, OUTSIDE_ECHO_PIN = 33,
+              INSIDE_PIN = -1;
 constexpr int GATE_BUTTON_PIN = -1, DOOR_BUTTON_PIN = -1, BUZZER_PIN = 23;
 constexpr int GREEN_PIN = 22, RED_PIN = 4, LAMP_PIN = 25, LDR_PIN = 32;
 constexpr bool IR_ACTIVE_LOW = true, DOOR_ACTIVE_LOW = false;
@@ -12,6 +13,9 @@ constexpr int GATE_LEFT_CLOSED = 0, GATE_LEFT_OPEN = 90;
 constexpr int GATE_RIGHT_CLOSED = 180, GATE_RIGHT_OPEN = 90;
 constexpr int DOOR_CLOSED = 0, DOOR_OPEN = 90;
 constexpr uint32_t SERVO_STEP_MS = 15, DEBOUNCE_MS = 50;
+constexpr uint32_t ULTRASONIC_SAMPLE_MS = 70, ULTRASONIC_TIMEOUT_US = 12000;
+constexpr uint32_t ULTRASONIC_DEBOUNCE_MS = 120;
+constexpr float DOOR_DETECT_CM = 15.0f;
 constexpr int SERVO_STEP_DEGREES = 1;
 constexpr uint32_t GATE_CLEAR_DELAY_MS = 1500, GATE_WARNING_MS = 1500;
 constexpr uint32_t DOOR_CLOSE_DELAY_MS = 3000, VISITOR_NOTIFY_MS = 2000;

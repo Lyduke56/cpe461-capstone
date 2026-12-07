@@ -17,7 +17,8 @@ Every pin is defined in [firmware/include/config.h](../firmware/include/config.h
 | **Door Servo** | `21` | Signal → GPIO `21`; **+5V & GND to external 5V 2A supply** | `0°` closed, `90°` open |
 | **Gate IR A** | `34` | Module digital `OUT` → GPIO `34` *(input-only, no internal pull-up)* | `LOW` = detected, `HIGH` = clear |
 | **Gate IR B** | `35` | Module digital `OUT` → GPIO `35` *(input-only, no internal pull-up)* | `LOW` = detected, `HIGH` = clear |
-| **Door PIR Sensor** | `33` | Motion sensor `OUT` → GPIO `33` (`DOOR_ACTIVE_LOW = false`) | `HIGH` = motion detected, `LOW` = clear |
+| **Door Ultrasonic TRIG** | `26` | HC-SR04 `TRIG` ← GPIO `26` (`OUTSIDE_TRIG_PIN = 26`) | `10 µs` trigger pulse every `70 ms` |
+| **Door Ultrasonic ECHO** | `33` | HC-SR04 `ECHO` → `1 kΩ` / `2 kΩ` voltage divider → GPIO `33` (`OUTSIDE_ECHO_PIN = 33`) | `<= 15 cm` = detected (`outside: true`), `> 15 cm` = clear |
 | **Door Inside Sensor** | — | Disabled (`INSIDE_PIN = -1`) | Single-sensor Door setup (`inside: false`) |
 | **Active Buzzer** | `23` | Signal / `+` → GPIO `23`, `-` → `GND` | `HIGH` = sound (`BUZZER_ACTIVE_LOW = false`) |
 | **Auto Green LED** | `22` | GPIO `22` → `220 Ω` resistor → LED anode (`+`), cathode (`-`) → `GND` | ON in `AUTO` mode (unless alarm) |
@@ -28,9 +29,9 @@ Every pin is defined in [firmware/include/config.h](../firmware/include/config.h
 > [!CAUTION]
 > **Critical Breadboard Safety Rules:**
 > 1. **External 5V power for servos:** On the real breadboard, power all 3 SG90 servos from a **separate 5V 2A supply**, NOT the ESP32's `3.3V` or `VIN/5V` USB pin. Tie the external supply's **GND** to the ESP32 **GND** rail (common ground), place a **470 µF–1000 µF electrolytic capacitor** across the servo `+5V` and `GND` rails (watch `+`/`-` polarity), and a **0.1 µF capacitor** across `3.3V` and `GND`.
-> 2. **3.3V max on all inputs:** Never feed a `5V` sensor output directly into `GPIO 32–35`. Power IR modules from `3.3V` if they support it, or use a voltage divider / level shifter.
+> 2. **3.3V max on all inputs:** Never feed a `5V` sensor output directly into `GPIO 32–35`. Power IR modules from `3.3V` if they support it, and use a **`1 kΩ` + `2 kΩ` voltage divider** on the 5V HC-SR04 `ECHO` line to `GPIO 33` (`ECHO → 1 kΩ → GPIO 33 → 2 kΩ → GND`).
 > 3. **Gate IRs on GPIO `34` & `35`:** These pins have **no internal pull-up or pull-down**, so make sure your Gate IR modules actively drive `OUT` `HIGH` when idle and `LOW` when detected (never leave `GPIO 34` or `35` disconnected when testing).
-> 4. **Door PIR polarity (`GPIO 33`):** Firmware is configured with `DOOR_ACTIVE_LOW = false` in [config.h](../firmware/include/config.h) (`HIGH` = motion detected). If your PIR module is active-LOW instead, flip `DOOR_ACTIVE_LOW` to `true`.
+> 4. **Door Ultrasonic threshold (`GPIO 26` / `33`):** Firmware triggers `TRIG` (`GPIO 26`) every `70 ms` and reads `ECHO` (`GPIO 33`) with `DOOR_DETECT_CM = 15.0` and `ULTRASONIC_DEBOUNCE_MS = 120` in [config.h](../firmware/include/config.h). Adjust `DOOR_DETECT_CM` if you want a longer or shorter detection range.
 > 5. **Avoid strap/flash pins:** Do not move signals onto `GPIO 0, 2, 12, 15` or `6–11`.
 
 ---
@@ -62,7 +63,7 @@ Send one command per line in the Serial Monitor:
 | `status` | Prints current JSON for `gate`, `door`, and `lamp` |
 | `gate open` | Gate Left (`GPIO 18`) sweeps `0° → 90°`, Gate Right (`GPIO 19`) sweeps `180° → 90°`; prints `[GATE] CLOSED -> OPENING`, then `OPENING -> OPEN` |
 | `gate close` | Both gate servos sweep back (`0°` / `180°`) unless `Gate IR A` is blocked |
-| `door open` | Door servo (`GPIO 21`) sweeps `0° → 90°`; closes automatically `3 s` after `GPIO 33` clears |
+| `door open` | Door servo (`GPIO 21`) sweeps `0° → 90°`; closes automatically `3 s` after the ultrasonic sensor clears (`> 15 cm`) |
 | `mode security` | Green LED (`GPIO 22`) turns OFF, Red LED (`GPIO 4`) turns solid ON, door closes if open |
 | `mode auto` | Green LED turns ON, Red LED turns OFF (unless alarm is active) |
 | `lamp on` | White LED (`GPIO 25`) turns ON immediately |
@@ -80,9 +81,9 @@ Send one command per line in the Serial Monitor:
    - Expected: after `1.5 s` clear delay (`GATE_CLEAR_DELAY_MS`), the buzzer (`GPIO 23`) beeps for `1.5 s` (`WARNING`), then the gate closes.
    - Re-open with `gate open`, trigger **IR B** then **IR A**, and clear both → gate **stays open**.
    - While closing, block **IR A** → gate immediately reopens and logs `GATE_OBSTRUCTION`.
-2. **Door PIR Motion Sensor (`GPIO 33`):**
-   - Run `mode auto`, wave in front of the PIR sensor → door opens immediately, then closes `3 s` after motion clears.
-   - Run `mode security`, keep motion detected on `GPIO 33` continuously:
+2. **Door HC-SR04 Ultrasonic Sensor (`TRIG = GPIO 26`, `ECHO = GPIO 33`):**
+   - Run `mode auto`, place your hand/object `<= 15 cm` in front of the HC-SR04 → door opens immediately, then closes `3 s` after moving away (`> 15 cm`).
+   - Run `mode security`, hold an object `<= 15 cm` in front of the HC-SR04 continuously:
      - At `2 s`: `DOOR_VISITOR` event prints; door stays closed.
      - At `10 s`: `INTRUDER_ALARM` prints, Red LED flashes, Buzzer sounds (`300 ms ON / 300 ms OFF`).
      - Send `disarm` (or tap **Disarm** in the app) → alarm stops; run `mode auto` if needed.
@@ -145,6 +146,6 @@ Once Serial tests pass, test Wi-Fi + MQTT directly from your PC without needing 
 - [ ] Servos run on external `5V 2A` + `470 µF–1000 µF` capacitor + shared GND (plus `0.1 µF` on `3.3V`/`GND`); ESP32 never resets when all servos move together.
 - [ ] All sensor signals at ESP32 pins stay `<= 3.3V` and `GPIO 34`/`35` are driven by the Gate IR modules (not floating).
 - [ ] Gate `A -> B` closes after `1.5 s` + warning beep; `B -> A` stays open; blocking `A` stops closing.
-- [ ] Door sensor triggers correctly in `AUTO` and `SECURITY` (polarity matches your PIR/IR hardware).
+- [ ] Door ultrasonic sensor triggers cleanly at `<= 15 cm` in `AUTO` and `SECURITY` (with `1 kΩ`/`2 kΩ` voltage divider on `ECHO` → `GPIO 33`).
 - [ ] LDR `[LDR] average` values calibrated against `LAMP_ON_THRESHOLD` and `LAMP_OFF_THRESHOLD`.
 - [ ] PC `mosquitto_sub` / `mosquitto_pub` commands control the hardware and publish updated snapshots.

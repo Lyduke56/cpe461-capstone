@@ -3,7 +3,7 @@
 Reference truth tables derived from the firmware implementation in [firmware/src/](../firmware/src/) and pin/threshold constants in [firmware/include/config.h](../firmware/include/config.h).
 
 - Gate IR sensors (`gateA` on GPIO `34`, `gateB` on GPIO `35`) are **active-LOW** (`IR_ACTIVE_LOW = true`, debounced for `50 ms`): `1` (`true`) = detected / blocked, `0` (`false`) = clear.
-- Door PIR motion sensor (`outside` on GPIO `33`) is **active-HIGH** (`DOOR_ACTIVE_LOW = false`, debounced for `50 ms`): `1` (`true`) = motion detected, `0` (`false`) = clear. `inside` is disabled (`INSIDE_PIN = -1`, always `0` / `false` in hardware).
+- Door ultrasonic sensor (`outside`: HC-SR04 `TRIG` on GPIO `26`, `ECHO` on GPIO `33`, sampled every `70 ms` with `120 ms` debounce): `1` (`true`) = object detected at `<= 15 cm` (`DOOR_DETECT_CM = 15.0`), `0` (`false`) = clear (`> 15 cm` or echo timeout). `inside` is disabled (`INSIDE_PIN = -1`, always `0` / `false` in hardware).
 - Physical buttons are disabled (`GATE_BUTTON_PIN = -1`, `DOOR_BUTTON_PIN = -1`); manual open/close and disarming are performed via the app or Serial commands (`toggle()` remains available in firmware unit tests).
 - Event codes are rate-limited per code by `EVENT_COOLDOWN_MS` (`5000 ms`).
 

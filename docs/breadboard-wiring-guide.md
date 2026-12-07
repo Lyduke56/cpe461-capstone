@@ -16,7 +16,7 @@ Your breadboard uses the **Top rail** for **`3.3V` logic** and the **Bottom rail
   ================================================================================
    bb1 Breadboard (ESP32 sits off to the side/below with jumper wires to rails)
    - Lamp LED (-) -> tn.24         - LDR VCC -> tp.19, GND -> tn.20
-   - Buzzer (-)   -> tn.26         - PIR VCC -> tp.32, GND -> tn.34
+   - Buzzer (-)   -> tn.26         - HC-SR04 VCC -> bp.30 (5V), GND -> tn.34
    - Gate IR A    -> tp.6 / tn.6   - Gate IR B -> tp.9 / tn.9
    - Auto LED (-) -> bn.48         - Security LED (-) -> bn.42
   ================================================================================
@@ -28,11 +28,11 @@ Your breadboard uses the **Top rail** for **`3.3V` logic** and the **Bottom rail
                 |              ESP32 DEVKIT                     |
                 |                                               |
    LDR (AO) --->| GPIO 32                               GPIO 23 |---> Buzzer (+)
-   Door PIR --->| GPIO 33                               GPIO 22 |---> [220R] -> Green LED
+   Echo (3.3V)>| GPIO 33 (via 1k/2k divider)            GPIO 22 |---> [220R] -> Green LED
    Gate IR A -->| GPIO 34                               GPIO 21 |---> Door Servo (PWM)
    Gate IR B -->| GPIO 35                               GPIO 19 |---> Gate R Servo (PWM)
    Lamp LED <---| GPIO 25 <-- [220R]                    GPIO 18 |---> Gate L Servo (PWM)
-                |                                       GPIO 4  |---> [220R] -> Red LED
+   HC-SR04 TRIG<| GPIO 26                               GPIO 4  |---> [220R] -> Red LED
                 +-----------------------------------------------+
 ```
 
@@ -49,9 +49,10 @@ flowchart LR
     LRAIL ---|"Common GND Bridges (tn <-> bn)"| RRAIL
   end
 
-  subgraph IN["Inputs -> ESP32"]
+  subgraph IN["Inputs & Ultrasonic -> ESP32"]
     LDR["LDR (VCC 3.3V, AO)"] -->|"GPIO 32"| ESP["ESP32 DevKit"]
-    PIR["Door PIR (OUT, HIGH=motion)"] -->|"GPIO 33"| ESP
+    ESP -->|"GPIO 26 (TRIG)"| US["Door HC-SR04 (VCC 5V, <= 15 cm)"]
+    US -->|"ECHO via 1k/2k divider -> GPIO 33"| ESP
     IRA["Gate IR A (VCC 3.3V, LOW=detect)"] -->|"GPIO 34"| ESP
     IRB["Gate IR B (VCC 3.3V, LOW=detect)"] -->|"GPIO 35"| ESP
   end
@@ -174,13 +175,26 @@ flowchart LR
                             Jumper to GPIO 32
   ```
 
-#### 3.2 Door PIR Motion Sensor (`GPIO 33`)
+#### 3.2 Door Ultrasonic Sensor — HC-SR04 (`GPIO 26` & `GPIO 33`)
+
+The firmware triggers `GPIO 26` every `70 ms` and detects presence (`outside = true`) when an object is **`<= 15 cm`** (`DOOR_DETECT_CM = 15.0` in [config.h](../firmware/include/config.h)).
 
 | Pin | Connect To | Notes |
 | --- | --- | --- |
-| `VCC` | **Bottom `+` (`bp`, `5V`)** on real HC-SR501 *(or Top `3.3V` in Wokwi)* | Check your PIR datasheet: HC-SR501 needs `5V` VCC and outputs `3.3V` logic on `OUT` |
+| `VCC` | **Bottom `+` (`bp`, `5V`)** | Standard 5V HC-SR04 needs `5V` power |
 | `GND` | **Top or Bottom `-` rail (`GND`)** | Common ground |
-| `OUT` | **`GPIO 33`** | Firmware sets `DOOR_ACTIVE_LOW = false` (`HIGH` = motion) |
+| `TRIG` | **`GPIO 26`** | ESP32 `3.3V` output triggers HC-SR04 `TRIG` directly |
+| `ECHO` | **`GPIO 33` via `5V → 3.3V` voltage divider** *(direct to `GPIO 33` in Wokwi)* | HC-SR04 `ECHO` outputs **`5V`** — **never** wire `ECHO` directly to `GPIO 33` on a real ESP32! |
+
+**Real Breadboard `ECHO` Voltage Divider (`5V → 3.3V`):**
+
+```text
+  HC-SR04 ECHO (5V) ----[ 1 kΩ ]----+----[ 2 kΩ ]---- GND Rail (tn/bn)
+                                    |
+                            Jumper to GPIO 33 (~3.3V max)
+```
+
+*(Tip: If you don't have a `2 kΩ` resistor, wire two `1 kΩ` resistors in series from `GPIO 33` to `GND`.)*
 
 #### 3.3 Two Gate IR Sensors (`GPIO 34` & `GPIO 35`)
 
@@ -219,7 +233,7 @@ flowchart LR
    & "$env:USERPROFILE\.platformio\penv\Scripts\pio.exe" run -d firmware -e wokwi
    ```
 2. Open [firmware/diagram.json](../firmware/diagram.json) in VS Code and run **Wokwi: Start Simulator**.
-3. Use the `gateA` / `gateB` slide switches (`GND` = detected), click **PIR** to simulate motion, and adjust the **LDR** lux slider.
+3. Use the `gateA` / `gateB` slide switches (`GND` = detected), click **ultrasonic** (`HC-SR04`) and drag its distance slider `<= 15 cm` to simulate door presence, and adjust the **LDR** lux slider.
 
 ### Option B: Upload & Test on Real ESP32
 1. Turn on the **external 5V servo supply**, then plug the **ESP32 USB cable** into your laptop.
@@ -237,6 +251,6 @@ flowchart LR
 4. Test each feature one at a time (type a command + press **Enter**):
    - `status` — inspect live sensor readings (`gate`, `door`, `lamp`).
    - `lamp on` / `lamp off` / `lamp auto` — verify White LED (`GPIO 25`) and `[LDR] average=...` readings (`GPIO 32`).
-   - `mode security` / `mode auto` — verify Red (`GPIO 4`) and Green (`GPIO 22`) LEDs, and trigger the Door PIR (`GPIO 33`).
+   - `mode security` / `mode auto` — verify Red (`GPIO 4`) and Green (`GPIO 22`) LEDs, and place a hand/object `<= 15 cm` in front of the Door HC-SR04 (`GPIO 26`/`33`).
    - `gate open` — servos (`GPIO 18`/`19`) swing open; trigger **Gate IR A** (`GPIO 34`) → **Gate IR B** (`GPIO 35`) → clear; after `1.5 s`, buzzer (`GPIO 23`) beeps for `1.5 s` and gate closes.
    - `door open` — Door servo (`GPIO 21`) opens and auto-closes after `3 s`.

@@ -11,7 +11,7 @@ when checking an item. Native logic tests are supporting evidence, not Wokwi res
 - [ ] 4. Detect an object on A during WARNING or CLOSING. The gate reopens and reports obstruction.
 - [ ] 5. With A detected, gate close is refused and reports why.
 - [ ] 6. Send `gate open` / `gate close` (via app or Serial). It opens/closes, respecting obstruction safety.
-- [ ] 7. In AUTO (green LED), Door PIR motion detection (`outside`) opens the door; clearance closes it after three seconds.
+- [ ] 7. In AUTO (green LED), Door ultrasonic proximity detection (`outside`, `<= 15 cm`) opens the door; clearance (`> 15 cm`) closes it after three seconds.
 - [ ] 8. (If an inside sensor is enabled) Repeat Auto opening/closing with the inside sensor; otherwise verify `inside` stays `false`.
 - [ ] 9. mode security sets red on/green off; outside detection produces one visitor event after two continuous seconds while the door stays shut.
 - [ ] 10. Keep outside detected for ten seconds. The alarm sounds, red flashes and the intruder event prints.
@@ -28,7 +28,7 @@ when checking an item. Native logic tests are supporting evidence, not Wokwi res
 - [ ] 21. Flicker sensors. Identical event codes appear no more than once per five seconds.
 - [ ] 22. Cloud app shows Connected, online house and all simulation statuses within two seconds after MQTT setup completes.
 - [ ] 23. Every app control changes the simulated hardware; the UI only follows new status topics. Already-matching commands also receive a fresh status.
-- [ ] 24. Simulation switches, PIR, and light changes update the app within two seconds (LDR-only publication is capped at two seconds).
+- [ ] 24. Simulation switches, ultrasonic distance, and light changes update the app within two seconds (LDR-only publication is capped at two seconds).
 - [ ] 25. Trigger alarm: phone notification and app alarm banner appear; app disarm stops the alarm.
 - [ ] 26. Stop simulation: app receives offline and disables controls after broker Last Will timeout (approved revision: tens of seconds). Restart: state recovers automatically.
 - [ ] 27. Disable/restore phone internet. App reconnects, subscribes and syncs automatically.

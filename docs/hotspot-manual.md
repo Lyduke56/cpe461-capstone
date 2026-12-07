@@ -28,7 +28,7 @@ Step-by-step guide for running the Smart House system over a **2.4 GHz mobile ho
 - **Hardware:**
   - SG90 servos powered from a **separate 5V 2A supply** with **common GND** shared with the ESP32 (plus a `470 µF–1000 µF` capacitor across servo `+5V`/`GND` and `0.1 µF` across `3.3V`/`GND`).
   - All ESP32 sensor inputs kept at **3.3V max** (GPIO `32`, `33`, `34`, `35`).
-  - Firmware is configured for **2 active-LOW Gate IR sensors** (`GPIO 34`/`35`), **1 active-HIGH Door PIR motion sensor** (`GPIO 33`, `DOOR_ACTIVE_LOW = false`, `INSIDE_PIN = -1`), and **1 Lamp LDR** (`GPIO 32`).
+  - Firmware is configured for **2 active-LOW Gate IR sensors** (`GPIO 34`/`35`), **1 Door HC-SR04 ultrasonic sensor** (`TRIG` = `GPIO 26`, `ECHO` = `GPIO 33` via `5V→3.3V` voltage divider, triggers at `<= 15 cm`, `INSIDE_PIN = -1`), and **1 Lamp LDR** (`GPIO 32`).
 
 ---
 
@@ -169,5 +169,5 @@ Once both the ESP32 and App show **Connected** and **Online**:
 | `start.ps1` fails on port `1883` | Windows Mosquitto service already running on `1883` | Stop the Windows `mosquitto` service (`Stop-Service mosquitto`), then re-run `.\local-broker\start.ps1`. |
 | App says **Connected** to broker, but house stays **Offline** / controls disabled | `DEVICE_ID` mismatch, or ESP32 is pointed at old laptop IP | Check `net info` in Serial Monitor; verify `DEVICE_ID` matches in `secrets.h` and app Settings; run `broker <LAPTOP_IP>` in Serial if IP changed. |
 | App or ESP32 configured with `127.0.0.1` or `192.168.43.1` | Loopback or phone gateway IP used instead of laptop IP | Run `ipconfig` on the **laptop** and use the laptop's Wi-Fi IPv4 address. |
-| Door opens or alarms randomly on its own | Wrong Door PIR polarity or loose `GPIO 33` wire | Confirm `DOOR_ACTIVE_LOW = false` in [config.h](file:///c:/Users/ASUS/Desktop/bartobalay/cpe461-capstone/firmware/include/config.h) matches your PIR module (`HIGH` on motion) and `GPIO 33` is firmly wired. |
+| Door opens or alarms randomly on its own | Loose `TRIG`/`ECHO` wire, missing voltage divider, or object within `15 cm` | Confirm `TRIG` (`GPIO 26`), `ECHO` (`GPIO 33` via `1 kΩ`/`2 kΩ` divider), `5V` `VCC`, and `GND` are firmly wired, and nothing is within `15 cm` (`DOOR_DETECT_CM` in [config.h](file:///c:/Users/ASUS/Desktop/bartobalay/cpe461-capstone/firmware/include/config.h)). |
 | Power brownout / ESP32 resets when gate or door moves | Servos powered from ESP32 3.3V/5V pin | Power all 3 servos from the **external 5V 2A supply** with shared GND and `470 µF–1000 µF` capacitor. |

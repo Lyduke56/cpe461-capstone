@@ -147,9 +147,10 @@ After building wokwi, open firmware/diagram.json and run **Wokwi: Start Simulato
 Its configuration points to firmware/.pio/build/wokwi/firmware.bin and .elf.
 The slide switches (`gateA` / `gateB`) simulate LOW-active Gate IR sensors; select the
 GND position for detected. Both side contacts are driven, including GPIO 34 and
-35 which have no internal pull-ups. The Door uses `pir` (HIGH = motion detected)
-on GPIO 33, and the photoresistor (`ldr:AO`) feeds GPIO 32. Use the
-photoresistor and PIR controls to vary light and motion.
+35 which have no internal pull-ups. The Door uses `ultrasonic` (`wokwi-hc-sr04`:
+`TRIG` on GPIO 26, `ECHO` on GPIO 33; detected when distance `<= 15 cm`), and the
+photoresistor (`ldr:AO`) feeds GPIO 32. Use the photoresistor and ultrasonic
+distance controls to vary light and door presence.
 
 Servos use explicitly allocated timer 0 (channels 0, 1 and 8). The simulated
 buzzer uses channel 6/timer 3 at 2 kHz. Real hardware drives the active buzzer as
@@ -255,7 +256,8 @@ Every GPIO is centralized in [firmware/include/config.h](firmware/include/config
 | Door servo | 21 | Signal; remains attached to hold shut |
 | Gate IR A | 34 | Module digital OUT; LOW = detected (input-only, no pull-up) |
 | Gate IR B | 35 | Module digital OUT; LOW = detected (input-only, no pull-up) |
-| Door PIR sensor | 33 | Motion sensor OUT; HIGH = detected (`DOOR_ACTIVE_LOW = false`) |
+| Door ultrasonic TRIG | 26 | HC-SR04 `TRIG` output (`OUTSIDE_TRIG_PIN = 26`) |
+| Door ultrasonic ECHO | 33 | HC-SR04 `ECHO` via `5V→3.3V` voltage divider (`1 kΩ` / `2 kΩ`); detected `<= 15 cm` |
 | Inside door sensor | — | Disabled (`INSIDE_PIN = -1`); single-sensor Door setup |
 | Gate button | — | Disabled (`GATE_BUTTON_PIN = -1`); manual control via app/Serial |
 | Door button | — | Disabled (`DOOR_BUTTON_PIN = -1`); manual control/disarm via app/Serial |
@@ -277,8 +279,10 @@ Avoid connecting two independent +5V outputs together; join grounds and route
 servo power separately. This helps prevent ESP32 resets as motors start.
 
 Power IR modules in a configuration that produces a maximum 3.3V GPIO signal;
-if a module needs 5V and outputs 5V, use level shifting. Do not feed 5V into
-any ESP32 input. Verify the active buzzer module's input current/interface.
+if a module needs 5V and outputs 5V (such as the 5V HC-SR04 `ECHO` pin), use a
+voltage divider (e.g. `1 kΩ` from `ECHO` to `GPIO 33` and `2 kΩ` from `GPIO 33`
+to `GND`) or level shifter. Do not feed 5V into any ESP32 input. Verify the active
+buzzer module's input current/interface.
 
 For the default higher-is-darker LDR configuration: 3.3V → 10kΩ resistor →
 GPIO36/divider junction → LDR → GND. Reversing the divider changes polarity.
