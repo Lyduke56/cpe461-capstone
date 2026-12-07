@@ -60,7 +60,7 @@ class _HouseAppState extends State<HouseApp> {
       ChangeNotifierProvider(create: (_) => LampProvider(widget.service)),
     ],
     child: MaterialApp(
-      title: 'Smart House',
+      title: 'Barto-Balay',
       debugShowCheckedModeBanner: false,
       scaffoldMessengerKey: messenger,
       theme: houseTheme(),
@@ -108,7 +108,7 @@ class _ShellState extends State<_Shell> {
             SizedBox(width: 10),
             Flexible(
               child: Text(
-                'Smart House',
+                'Barto-Balay',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),

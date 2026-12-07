@@ -26,9 +26,9 @@ Step-by-step guide for running the Smart House system over a **2.4 GHz mobile ho
   - [Eclipse Mosquitto](https://mosquitto.org/download/) installed (including client tools).
   - PlatformIO CLI or VS Code PlatformIO IDE installed, plus USB-to-UART driver (CP210x or CH340) for your ESP32 board.
 - **Hardware:**
-  - SG90 servos powered from a **separate 5V 2A supply** with **common GND** shared with the ESP32 (and 1000 µF capacitor across servo +5V/GND).
-  - All ESP32 sensor inputs kept at **3.3V max** (GPIO 32, 33, 34, 35, 36).
-  - If using a single active-HIGH PIR motion sensor on the Door instead of two active-LOW IR modules, make sure [firmware/src/sensors.cpp](../firmware/src/sensors.cpp) matches your Door sensor polarity and unused pin `GPIO 35` is not left floating.
+  - SG90 servos powered from a **separate 5V 2A supply** with **common GND** shared with the ESP32 (plus a `470 µF–1000 µF` capacitor across servo `+5V`/`GND` and `0.1 µF` across `3.3V`/`GND`).
+  - All ESP32 sensor inputs kept at **3.3V max** (GPIO `32`, `33`, `34`, `35`).
+  - Firmware is configured for **2 active-LOW Gate IR sensors** (`GPIO 34`/`35`), **1 active-HIGH Door PIR motion sensor** (`GPIO 33`, `DOOR_ACTIVE_LOW = false`, `INSIDE_PIN = -1`), and **1 Lamp LDR** (`GPIO 32`).
 
 ---
 
@@ -154,7 +154,7 @@ Once both the ESP32 and App show **Connected** and **Online**:
 1. **Gate:** Tap **Open** in the app → both gate servos sweep to `90°`, then trigger Gate IR A → Gate IR B and clear both → after `1.5 s` clear delay + `1.5 s` warning beep, the gate closes automatically.
 2. **Door:**
    - In **Auto** mode (green LED on): trigger the Door sensor → door opens, then closes `3 s` after clear.
-   - Switch to **Security** mode (red LED solid): trigger the outside sensor continuously for `2 s` → `DOOR_VISITOR` notification; keep active `10 s` → `INTRUDER_ALARM` sounds buzzer and flashes red LED; tap **Disarm** in the app (or press the Door button) to silence it.
+   - Switch to **Security** mode (red LED solid): trigger the outside sensor continuously for `2 s` → `DOOR_VISITOR` notification; keep active `10 s` → `INTRUDER_ALARM` sounds buzzer and flashes red LED; tap **Disarm** in the app to silence it.
 3. **Lamp:** Test **On** / **Off** / **Auto** in the app, then cover/uncover the LDR in **Auto** mode and verify updates appear in the app within ~`2 s`.
 4. **Offline test:** Turn off mobile data on the hotspot phone and repeat controls—everything should continue working.
 
@@ -169,5 +169,5 @@ Once both the ESP32 and App show **Connected** and **Online**:
 | `start.ps1` fails on port `1883` | Windows Mosquitto service already running on `1883` | Stop the Windows `mosquitto` service (`Stop-Service mosquitto`), then re-run `.\local-broker\start.ps1`. |
 | App says **Connected** to broker, but house stays **Offline** / controls disabled | `DEVICE_ID` mismatch, or ESP32 is pointed at old laptop IP | Check `net info` in Serial Monitor; verify `DEVICE_ID` matches in `secrets.h` and app Settings; run `broker <LAPTOP_IP>` in Serial if IP changed. |
 | App or ESP32 configured with `127.0.0.1` or `192.168.43.1` | Loopback or phone gateway IP used instead of laptop IP | Run `ipconfig` on the **laptop** and use the laptop's Wi-Fi IPv4 address. |
-| Door opens or alarms randomly on its own | Floating `GPIO 34` / `GPIO 35` or wrong sensor polarity | Ensure Door sensor polarity matches [sensors.cpp](file:///c:/Users/ASUS/Desktop/bartobalay/cpe461-capstone/firmware/src/sensors.cpp) and unused `GPIO 35` is tied to idle or disabled. |
-| Power brownout / ESP32 resets when gate or door moves | Servos powered from ESP32 3.3V/5V pin | Power all 3 servos from the **external 5V 2A supply** with shared GND and 1000 µF capacitor. |
+| Door opens or alarms randomly on its own | Wrong Door PIR polarity or loose `GPIO 33` wire | Confirm `DOOR_ACTIVE_LOW = false` in [config.h](file:///c:/Users/ASUS/Desktop/bartobalay/cpe461-capstone/firmware/include/config.h) matches your PIR module (`HIGH` on motion) and `GPIO 33` is firmly wired. |
+| Power brownout / ESP32 resets when gate or door moves | Servos powered from ESP32 3.3V/5V pin | Power all 3 servos from the **external 5V 2A supply** with shared GND and `470 µF–1000 µF` capacitor. |

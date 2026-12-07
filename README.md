@@ -2,7 +2,7 @@
 
 One ESP32 controls a two-panel gate, an Auto/Security door and an automatic lamp
 post. The Flutter Android app monitors the house and sends absolute commands.
-Hardware continues working through buttons and Serial when networking is down.
+Hardware continues working through sensors and Serial when networking is down.
 
 ## Network modes
 
@@ -145,9 +145,11 @@ WiFi credentials. Exactly one network-mode flag is required.
 
 After building wokwi, open firmware/diagram.json and run **Wokwi: Start Simulator**.
 Its configuration points to firmware/.pio/build/wokwi/firmware.bin and .elf.
-The slide switches simulate LOW-active IR sensors; select the GND position for
-detected. Both side contacts are driven, including GPIO 34 and 35 which have no
-internal pull-ups. Use the photoresistor control to vary the light.
+The slide switches (`gateA` / `gateB`) simulate LOW-active Gate IR sensors; select the
+GND position for detected. Both side contacts are driven, including GPIO 34 and
+35 which have no internal pull-ups. The Door uses `pir` (HIGH = motion detected)
+on GPIO 33, and the photoresistor (`ldr:AO`) feeds GPIO 32. Use the
+photoresistor and PIR controls to vary light and motion.
 
 Servos use explicitly allocated timer 0 (channels 0, 1 and 8). The simulated
 buzzer uses channel 6/timer 3 at 2 kHz. Real hardware drives the active buzzer as
@@ -155,7 +157,7 @@ a digital output. Confirm simultaneous motion and sound in the simulator.
 
 Placeholders let the firmware compile without credentials. AWS intentionally
 stays disconnected until valid settings/certificates exist; hardware tests
-through Serial and buttons remain usable.
+through Serial and sensors remain usable.
 
 ## Flash and Serial
 
@@ -251,25 +253,26 @@ Every GPIO is centralized in [firmware/include/config.h](firmware/include/config
 | Gate left servo | 18 | Signal; separate 5V power |
 | Gate right servo | 19 | Signal; mirrored angles |
 | Door servo | 21 | Signal; remains attached to hold shut |
-| Gate IR A | 32 | Module digital OUT; LOW = detected |
-| Gate IR B | 33 | Module digital OUT; LOW = detected |
-| Outside door IR | 34 | Module OUT; input-only, no pull-up |
-| Inside door IR | 35 | Module OUT; input-only, no pull-up |
-| Gate button | 27 | GPIO to GND; INPUT_PULLUP |
-| Inside door button | 14 | GPIO to GND; INPUT_PULLUP |
+| Gate IR A | 34 | Module digital OUT; LOW = detected (input-only, no pull-up) |
+| Gate IR B | 35 | Module digital OUT; LOW = detected (input-only, no pull-up) |
+| Door PIR sensor | 33 | Motion sensor OUT; HIGH = detected (`DOOR_ACTIVE_LOW = false`) |
+| Inside door sensor | — | Disabled (`INSIDE_PIN = -1`); single-sensor Door setup |
+| Gate button | — | Disabled (`GATE_BUTTON_PIN = -1`); manual control via app/Serial |
+| Door button | — | Disabled (`DOOR_BUTTON_PIN = -1`); manual control/disarm via app/Serial |
 | Active buzzer | 23 | Module signal; polarity configurable |
 | Auto green LED | 22 | GPIO → 220Ω → anode; cathode to GND |
 | Security red LED | 4 | GPIO → 220Ω → anode; cathode to GND |
 | Lamp white LED | 25 | GPIO → 220Ω → anode; cathode to GND |
-| LDR divider | 36 | ADC1 input; 0–3.3V only |
+| LDR divider / AO | 32 | ADC1 input; 0–3.3V only |
 
 Use GPIO labels, not physical header positions; the simulated board has a
-different header layout from a 30-pin real DevKit. GPIO 34/35/36 have no internal
+different header layout from a 30-pin real DevKit. GPIO 34 and 35 have no internal
 pull-ups. Do not use GPIO 0/2/12/15 or flash pins 6–11.
 
 Power all three SG90 servos from the **separate 5V 2A supply**, not the ESP32's
-3.3V regulator. Join the servo supply ground and ESP32 ground. Place the 1000µF
-16V electrolytic across servo +5V and ground, observing capacitor polarity.
+3.3V regulator. Join the servo supply ground and ESP32 ground. Place a 470µF–1000µF
+electrolytic capacitor across servo +5V and ground, observing capacitor polarity,
+and a 0.1µF decoupling capacitor across 3.3V and ground.
 Avoid connecting two independent +5V outputs together; join grounds and route
 servo power separately. This helps prevent ESP32 resets as motors start.
 

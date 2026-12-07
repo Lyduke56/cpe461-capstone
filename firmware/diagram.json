@@ -1,594 +1,174 @@
 {
   "version": 1,
-  "author": "CPE461 Barto-Balay",
+  "author": "CPE461 Smart House - Integrated Subsystem",
   "editor": "wokwi",
   "parts": [
+    { "type": "wokwi-breadboard", "id": "bb1", "top": -120, "left": -150, "attrs": {} },
     {
       "type": "board-esp32-devkit-c-v4",
       "id": "esp",
-      "top": 0,
-      "left": 0,
+      "top": 306.06,
+      "left": -51.1,
+      "rotate": 270,
       "attrs": {}
     },
     {
       "type": "wokwi-photoresistor-sensor",
       "id": "ldr",
-      "top": -307.5,
-      "left": -351.1,
+      "top": -432.3,
+      "left": -63.1,
       "rotate": 90,
-      "attrs": {
-        "lux": "500"
-      }
+      "attrs": { "lux": "500" }
     },
     {
       "type": "wokwi-led",
       "id": "lampLed",
-      "top": -165,
-      "left": -390,
-      "attrs": {
-        "color": "white"
-      }
+      "top": -224.4,
+      "left": -159.4,
+      "attrs": { "color": "white" }
     },
     {
       "type": "wokwi-resistor",
       "id": "lampLedR",
-      "top": -110.95,
-      "left": -299,
-      "rotate": 180,
-      "attrs": {
-        "value": "220"
-      }
-    },
-    {
-      "type": "wokwi-buzzer",
-      "id": "buzzer",
-      "top": -189.6,
-      "left": 193.8,
-      "attrs": {
-        "volume": "0.15"
-      }
-    },
-    {
-      "type": "wokwi-slide-switch",
-      "id": "outside",
-      "top": -14.8,
-      "left": -419.3,
-      "attrs": {
-        "value": "1",
-        "label": "IR Door Outside: LOW = detected"
-      }
-    },
-    {
-      "type": "wokwi-slide-switch",
-      "id": "inside",
-      "top": 81.2,
-      "left": -419.3,
-      "attrs": {
-        "value": "1",
-        "label": "IR Door Inside: LOW = detected"
-      }
-    },
-    {
-      "type": "wokwi-pushbutton",
-      "id": "doorButton",
-      "top": 150.2,
-      "left": -422.4,
-      "attrs": {
-        "color": "blue",
-        "label": "Door toggle / disarm"
-      }
-    },
-    {
-      "type": "wokwi-led",
-      "id": "autoLed",
-      "top": -40,
-      "left": 440,
-      "attrs": {
-        "color": "green"
-      }
-    },
-    {
-      "type": "wokwi-resistor",
-      "id": "autoLedR",
-      "top": 51.95,
-      "left": 316.8,
-      "attrs": {
-        "value": "220"
-      }
-    },
-    {
-      "type": "wokwi-servo",
-      "id": "doorServo",
-      "top": 75,
-      "left": 380,
-      "attrs": {
-        "name": "Door"
-      }
-    },
-    {
-      "type": "wokwi-led",
-      "id": "securityLed",
-      "top": 178.8,
-      "left": 445.4,
-      "attrs": {
-        "color": "red"
-      }
-    },
-    {
-      "type": "wokwi-resistor",
-      "id": "securityLedR",
-      "top": 263,
-      "left": 330,
-      "attrs": {
-        "value": "220"
-      }
+      "top": -92.6,
+      "left": -164.05,
+      "rotate": 270,
+      "attrs": { "value": "220" }
     },
     {
       "type": "wokwi-slide-switch",
       "id": "gateA",
-      "top": 330.8,
-      "left": -419.3,
-      "attrs": {
-        "value": "1",
-        "label": "IR Gate A: LOW = detected"
-      }
+      "top": -30,
+      "left": -380,
+      "attrs": { "value": "1", "label": "IR Gate A: LOW = detected" }
     },
     {
       "type": "wokwi-slide-switch",
       "id": "gateB",
-      "top": 410,
-      "left": -420,
-      "attrs": {
-        "value": "1",
-        "label": "IR Gate B: LOW = detected"
-      }
+      "top": 65,
+      "left": -380,
+      "attrs": { "value": "1", "label": "IR Gate B: LOW = detected" }
+    },
+    { "type": "wokwi-pir-motion-sensor", "id": "pir", "top": -322.4, "left": 213.42, "attrs": {} },
+    {
+      "type": "wokwi-buzzer",
+      "id": "buzzer",
+      "top": -290,
+      "left": 70,
+      "attrs": { "volume": "0.15" }
     },
     {
-      "type": "wokwi-pushbutton",
-      "id": "gateButton",
-      "top": 500,
-      "left": -420,
-      "attrs": {
-        "color": "blue",
-        "label": "Gate toggle"
-      }
+      "type": "wokwi-resistor",
+      "id": "capLogic",
+      "top": -187.2,
+      "left": 201.05,
+      "rotate": 90,
+      "attrs": { "value": "0", "label": "CAP 0.1uF (3.3V/GND)" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "capServo",
+      "top": 139.2,
+      "left": 191.45,
+      "rotate": 90,
+      "attrs": { "value": "0", "label": "CAP 470uF (+5V / -GND)" }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "autoLed",
+      "top": -99.6,
+      "left": 512.6,
+      "attrs": { "color": "green" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "autoLedR",
+      "top": 13,
+      "left": 507.95,
+      "rotate": 270,
+      "attrs": { "value": "220" }
+    },
+    {
+      "type": "wokwi-servo",
+      "id": "doorServo",
+      "top": 74.8,
+      "left": 556.8,
+      "attrs": { "name": "Door" }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "securityLed",
+      "top": 169.2,
+      "left": 483.8,
+      "attrs": { "color": "red" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "securityLedR",
+      "top": 291.95,
+      "left": 336,
+      "attrs": { "value": "220" }
     },
     {
       "type": "wokwi-servo",
       "id": "gateRight",
-      "top": 360,
-      "left": 380,
-      "attrs": {
-        "name": "Gate right"
-      }
+      "top": 320,
+      "left": 540,
+      "attrs": { "name": "Gate right" }
     },
     {
       "type": "wokwi-servo",
       "id": "gateLeft",
-      "top": 490,
-      "left": 380,
-      "attrs": {
-        "name": "Gate left"
-      }
+      "top": 440,
+      "left": 540,
+      "attrs": { "name": "Gate left" }
     }
   ],
   "connections": [
-    [
-      "ldr:AO",
-      "esp:36",
-      "gold",
-      [
-        "h20",
-        "*",
-        "h-45"
-      ]
-    ],
-    [
-      "ldr:VCC",
-      "esp:3V3",
-      "red",
-      [
-        "v19.2",
-        "h69.21",
-        "v201.6"
-      ]
-    ],
-    [
-      "ldr:GND",
-      "esp:GND.1",
-      "black",
-      [
-        "v19.2",
-        "h-47.6",
-        "h-187.4",
-        "v118.6",
-        "h270.01",
-        "v207.8"
-      ]
-    ],
-    [
-      "esp:25",
-      "lampLedR:1",
-      "gold",
-      [
-        "h-150",
-        "*",
-        "h20"
-      ]
-    ],
-    [
-      "lampLedR:2",
-      "lampLed:A",
-      "gold",
-      [
-        "h-78"
-      ]
-    ],
-    [
-      "lampLed:C",
-      "esp:GND.1",
-      "black",
-      [
-        "v10",
-        "h-97",
-        "*",
-        "v-179",
-        "h-210"
-      ]
-    ],
-    [
-      "buzzer:1",
-      "esp:23",
-      "purple",
-      [
-        "v15",
-        "v129"
-      ]
-    ],
-    [
-      "buzzer:2",
-      "esp:GND.2",
-      "black",
-      [
-        "v15",
-        "*",
-        "v-35",
-        "h25"
-      ]
-    ],
-    [
-      "outside:2",
-      "esp:34",
-      "blue",
-      [
-        "v53.2",
-        "h408.61"
-      ]
-    ],
-    [
-      "outside:3",
-      "esp:3V3",
-      "red",
-      [
-        "v20",
-        "h221.7",
-        "v-24.4",
-        "h177.41"
-      ]
-    ],
-    [
-      "outside:1",
-      "esp:GND.1",
-      "black",
-      [
-        "v10",
-        "h-37.7",
-        "v-49.4",
-        "h248.9",
-        "v173.8"
-      ]
-    ],
-    [
-      "inside:2",
-      "esp:35",
-      "cyan",
-      [
-        "v15",
-        "*",
-        "h-75"
-      ]
-    ],
-    [
-      "inside:3",
-      "esp:3V3",
-      "red",
-      [
-        "v20",
-        "h230.6",
-        "v-94.8",
-        "h167.81"
-      ]
-    ],
-    [
-      "inside:1",
-      "esp:GND.1",
-      "black",
-      [
-        "v10",
-        "h-55",
-        "*",
-        "v-179",
-        "h-210"
-      ]
-    ],
-    [
-      "doorButton:1.r",
-      "esp:14",
-      "purple",
-      [
-        "h15",
-        "*",
-        "h-90"
-      ]
-    ],
-    [
-      "doorButton:2.l",
-      "esp:GND.1",
-      "black",
-      [
-        "h-57.6",
-        "v-220.4",
-        "h268.8",
-        "v191.8"
-      ]
-    ],
-    [
-      "esp:22",
-      "autoLedR:1",
-      "green",
-      [
-        "h55",
-        "*",
-        "h-15"
-      ]
-    ],
-    [
-      "autoLedR:2",
-      "autoLed:A",
-      "green",
-      [
-        "h72"
-      ]
-    ],
-    [
-      "autoLed:C",
-      "esp:GND.2",
-      "black",
-      [
-        "v26.8",
-        "h-320.6"
-      ]
-    ],
-    [
-      "doorServo:PWM",
-      "esp:21",
-      "blue",
-      [
-        "h-209.24",
-        "v-67.2"
-      ]
-    ],
-    [
-      "doorServo:V+",
-      "esp:5V",
-      "red",
-      [
-        "h-110.39",
-        "v104.1",
-        "h-269.61",
-        "v-37"
-      ]
-    ],
-    [
-      "doorServo:GND",
-      "esp:GND.3",
-      "black",
-      [
-        "h-101.6",
-        "v-38.6",
-        "h-177.64"
-      ]
-    ],
-    [
-      "esp:4",
-      "securityLedR:1",
-      "orange",
-      [
-        "v19.2",
-        "h214.24",
-        "v105.45"
-      ]
-    ],
-    [
-      "securityLedR:2",
-      "securityLed:A",
-      "orange",
-      [
-        "h72"
-      ]
-    ],
-    [
-      "securityLed:C",
-      "esp:GND.3",
-      "black",
-      [
-        "v3",
-        "h-201.2",
-        "v-137.4"
-      ]
-    ],
-    [
-      "gateA:2",
-      "esp:32",
-      "green",
-      [
-        "v15",
-        "*",
-        "h-105"
-      ]
-    ],
-    [
-      "gateA:3",
-      "esp:3V3",
-      "red",
-      [
-        "v20",
-        "h365",
-        "v-356",
-        "h33.41"
-      ]
-    ],
-    [
-      "gateA:1",
-      "esp:GND.1",
-      "black",
-      [
-        "v10",
-        "h-55",
-        "v-221.2",
-        "h262.41"
-      ]
-    ],
-    [
-      "gateB:2",
-      "esp:33",
-      "green",
-      [
-        "v15",
-        "*",
-        "h-120"
-      ]
-    ],
-    [
-      "gateB:3",
-      "esp:3V3",
-      "red",
-      [
-        "v20",
-        "h240.9",
-        "v-416",
-        "h158.21"
-      ]
-    ],
-    [
-      "gateB:1",
-      "esp:GND.1",
-      "black",
-      [
-        "v10",
-        "h-95.3",
-        "v-479.4",
-        "h268.8",
-        "v179"
-      ]
-    ],
-    [
-      "gateButton:1.r",
-      "esp:27",
-      "purple",
-      [
-        "h15",
-        "*",
-        "h-135"
-      ]
-    ],
-    [
-      "gateButton:2.l",
-      "esp:GND.1",
-      "black",
-      [
-        "h-79.2",
-        "v-580",
-        "h307.2",
-        "v201.6"
-      ]
-    ],
-    [
-      "gateRight:PWM",
-      "esp:19",
-      "green",
-      [
-        "h-20",
-        "*",
-        "h100"
-      ]
-    ],
-    [
-      "gateRight:V+",
-      "esp:5V",
-      "red",
-      [
-        "h-95.39",
-        "v-168.9",
-        "h-284.61",
-        "v-49"
-      ]
-    ],
-    [
-      "gateRight:GND",
-      "esp:GND.3",
-      "black",
-      [
-        "h-130.4",
-        "v-323.6"
-      ]
-    ],
-    [
-      "gateLeft:PWM",
-      "esp:18",
-      "green",
-      [
-        "h-20",
-        "*",
-        "h115"
-      ]
-    ],
-    [
-      "gateLeft:V+",
-      "esp:5V",
-      "red",
-      [
-        "h-80.39",
-        "v-286.9",
-        "h-299.61",
-        "v-61"
-      ]
-    ],
-    [
-      "gateLeft:GND",
-      "esp:GND.3",
-      "black",
-      [
-        "h-140",
-        "v-453.6"
-      ]
-    ],
-    [
-      "esp:TX",
-      "$serialMonitor:RX",
-      "",
-      []
-    ],
-    [
-      "esp:RX",
-      "$serialMonitor:TX",
-      "",
-      []
-    ]
+    [ "esp:3V3", "bb1:tp.15", "red", [ "v28.65", "h134.4", "v-597.3" ] ],
+    [ "esp:5V", "bb1:bp.20", "red", [] ],
+    [ "esp:GND.1", "bb1:tn.18", "black", [ "v9.45", "h40" ] ],
+    [ "bb1:tn.18", "bb1:bn.18", "black", [] ],
+    [ "bb1:tn.45", "bb1:bn.45", "black", [] ],
+    [ "capLogic:1", "bb1:tp.28", "black", [] ],
+    [ "capLogic:2", "bb1:tn.28", "black", [ "v64.3" ] ],
+    [ "capServo:1", "bb1:bp.26", "black", [ "v-48.9" ] ],
+    [ "capServo:2", "bb1:bn.26", "black", [ "h-57.6", "v-97.7" ] ],
+    [ "ldr:GND", "bb1:tn.20", "black", [ "h0.4", "v182.4", "h78.4" ] ],
+    [ "ldr:AO", "esp:32", "gold", [ "h0.7", "v796.8", "h-28.8" ] ],
+    [ "esp:25", "lampLedR:1", "gold", [ "v76.65", "h-134.4" ] ],
+    [ "lampLedR:2", "lampLed:A", "gold", [] ],
+    [ "lampLed:C", "bb1:tn.24", "black", [ "v67.2", "h288.4", "v17.5" ] ],
+    [ "gateA:3", "bb1:tp.6", "red", [ "v34.4", "h306.5", "v-146.1" ] ],
+    [ "gateA:1", "bb1:tn.6", "black", [ "v44", "h327.1" ] ],
+    [ "gateA:2", "esp:34", "blue", [ "v53.6", "h325.6" ] ],
+    [ "gateB:3", "bb1:tp.9", "red", [ "h335.3", "v-206.7" ] ],
+    [ "gateB:1", "bb1:tn.9", "black", [ "v35.4", "h355.9" ] ],
+    [ "gateB:2", "esp:35", "cyan", [ "v16.2", "h220", "v364.8", "h115.2" ] ],
+    [ "pir:OUT", "esp:33", "green", [ "v48", "h-0.14", "v681.6", "h-268.8" ] ],
+    [ "buzzer:1", "esp:23", "purple", [] ],
+    [ "esp:22", "autoLedR:1", "green", [ "v-9.6", "h595.2" ] ],
+    [ "autoLedR:2", "autoLed:A", "green", [] ],
+    [ "autoLed:C", "bb1:bn.48", "black", [] ],
+    [ "doorServo:V+", "bb1:bp.32", "red", [ "h-307.2", "v-68" ] ],
+    [ "doorServo:GND", "bb1:bn.32", "black", [] ],
+    [ "doorServo:PWM", "esp:21", "blue", [ "h-585.6", "v221" ] ],
+    [ "esp:4", "securityLedR:1", "orange", [ "v-67.2", "h297.6" ] ],
+    [ "securityLedR:2", "securityLed:A", "orange", [] ],
+    [ "securityLed:C", "bb1:bn.42", "black", [] ],
+    [ "gateRight:V+", "bb1:bp.38", "red", [ "h-223.2", "v-313.2" ] ],
+    [ "gateRight:GND", "bb1:bn.38", "black", [] ],
+    [ "gateRight:PWM", "esp:19", "green", [] ],
+    [ "gateLeft:V+", "bb1:bp.44", "red", [] ],
+    [ "gateLeft:GND", "bb1:bn.44", "black", [ "h-156", "v-413.7" ] ],
+    [ "gateLeft:PWM", "esp:18", "green", [] ],
+    [ "esp:TX", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX", "$serialMonitor:TX", "", [] ],
+    [ "ldr:VCC", "bb1:tp.19", "red", [ "v192", "h9.6" ] ],
+    [ "pir:VCC", "bb1:tp.32", "red", [ "v0" ] ],
+    [ "buzzer:2", "bb1:tn.26", "black", [ "v4.4", "h85" ] ],
+    [ "pir:GND", "bb1:tn.34", "black", [ "v0" ] ]
   ],
-  "serialMonitor": {
-    "display": "always",
-    "newline": "lf"
-  },
+  "serialMonitor": { "display": "always", "newline": "lf" },
   "dependencies": {}
 }

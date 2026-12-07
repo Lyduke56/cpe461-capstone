@@ -2,8 +2,9 @@
 
 Reference truth tables derived from the firmware implementation in [firmware/src/](../firmware/src/) and pin/threshold constants in [firmware/include/config.h](../firmware/include/config.h).
 
-- All IR sensors (`gateA`, `gateB`, `outside`, `inside`) are **active-LOW** (`IR_ACTIVE_LOW = true`, debounced for `50 ms`): `1` (`true`) = detected / blocked, `0` (`false`) = clear.
-- Physical buttons (`GATE_BUTTON_PIN` GPIO 27, `DOOR_BUTTON_PIN` GPIO 14) trigger on press (`INPUT_PULLUP`, debounced).
+- Gate IR sensors (`gateA` on GPIO `34`, `gateB` on GPIO `35`) are **active-LOW** (`IR_ACTIVE_LOW = true`, debounced for `50 ms`): `1` (`true`) = detected / blocked, `0` (`false`) = clear.
+- Door PIR motion sensor (`outside` on GPIO `33`) is **active-HIGH** (`DOOR_ACTIVE_LOW = false`, debounced for `50 ms`): `1` (`true`) = motion detected, `0` (`false`) = clear. `inside` is disabled (`INSIDE_PIN = -1`, always `0` / `false` in hardware).
+- Physical buttons are disabled (`GATE_BUTTON_PIN = -1`, `DOOR_BUTTON_PIN = -1`); manual open/close and disarming are performed via the app or Serial commands (`toggle()` remains available in firmware unit tests).
 - Event codes are rate-limited per code by `EVENT_COOLDOWN_MS` (`5000 ms`).
 
 ---
@@ -13,23 +14,23 @@ Reference truth tables derived from the firmware implementation in [firmware/src
 **States:** `CLOSED`, `OPENING`, `OPEN`, `WARNING`, `CLOSING`  
 **Servos:** Left (GPIO 18: `0°` closed, `90°` open), Right (GPIO 19: `180°` closed, `90°` open)
 
-### 1.1 Gate Command & Button Truth Table
+### 1.1 Gate Command Truth Table
 
-The physical gate button calls `toggle()`: if `state` is `CLOSED` or `CLOSING`, it dispatches `Open`; if `state` is `OPENING`, `OPEN`, or `WARNING`, it dispatches `Close`.
+Commands come from the app or Serial (`Open`, `Close`). (`toggle()` in firmware unit tests maps `CLOSED`/`CLOSING` to `Open` and `OPENING`/`OPEN`/`WARNING` to `Close`.)
 
-| Current `state` | Input (`Open` / `Close` / Button) | `gateA` (Blocked) | Next `state` | Servo Target (L / R) | Event Emitted |
+| Current `state` | Command (`Open` / `Close`) | `gateA` (Blocked) | Next `state` | Servo Target (L / R) | Event Emitted |
 | --- | --- | :---: | --- | --- | --- |
-| `CLOSED` | `Open` or Button | `0` or `1` | `OPENING` | `90° / 90°` | — (on completion: `GATE_OPENED`) |
-| `CLOSING` | `Open` or Button | `0` or `1` | `OPENING` | `90° / 90°` | — (on completion: `GATE_OPENED`) |
+| `CLOSED` | `Open` | `0` or `1` | `OPENING` | `90° / 90°` | — (on completion: `GATE_OPENED`) |
+| `CLOSING` | `Open` | `0` or `1` | `OPENING` | `90° / 90°` | — (on completion: `GATE_OPENED`) |
 | `WARNING` | `Open` | `0` or `1` | `OPENING` | `90° / 90°` | — (on completion: `GATE_OPENED`) |
 | `OPENING` | `Open` | `0` or `1` | `OPENING` | `90° / 90°` | None (already opening) |
 | `OPEN` | `Open` | `0` or `1` | `OPEN` | `90° / 90°` | None (already open) |
-| `OPENING` | `Close` or Button | `0` | `CLOSING` | `0° / 180°` | — (on completion: `GATE_CLOSED`) |
-| `OPEN` | `Close` or Button | `0` | `CLOSING` | `0° / 180°` | — (on completion: `GATE_CLOSED`) |
-| `WARNING` | `Close` or Button | `0` | `CLOSING` | `0° / 180°` | — (on completion: `GATE_CLOSED`) |
+| `OPENING` | `Close` | `0` | `CLOSING` | `0° / 180°` | — (on completion: `GATE_CLOSED`) |
+| `OPEN` | `Close` | `0` | `CLOSING` | `0° / 180°` | — (on completion: `GATE_CLOSED`) |
+| `WARNING` | `Close` | `0` | `CLOSING` | `0° / 180°` | — (on completion: `GATE_CLOSED`) |
 | `CLOSED` | `Close` | `0` | `CLOSED` | `0° / 180°` | None (already closed) |
 | `CLOSING` | `Close` | `0` | `CLOSING` | `0° / 180°` | None (already closing) |
-| Any | `Close` (or Button when `OPENING`/`OPEN`/`WARNING`) | `1` | *Unchanged* | *Unchanged* | `GATE_CLOSE_REFUSED` (`warning`) |
+| Any | `Close` | `1` | *Unchanged* | *Unchanged* | `GATE_CLOSE_REFUSED` (`warning`) |
 
 ### 1.2 Gate Sensor, Passage & Timer Truth Table
 
@@ -61,23 +62,23 @@ Passage tracking only runs while `state == OPEN`:
 **States:** `CLOSED`, `OPENING`, `OPEN`, `CLOSING`  
 **Servo:** Door (GPIO 21: `0°` closed, `90°` open)
 
-### 2.1 Door Command & Button Truth Table
+### 2.1 Door Command Truth Table
 
-The physical door button calls `toggle()`: if `alarm == 1`, it disarms (`Disarm`); otherwise it dispatches `Open` when `CLOSED`/`CLOSING`, or `Close` when `OPENING`/`OPEN`.
+Commands come from the app or Serial (`Open`, `Close`, `Auto`, `Security`, `Disarm`). (`toggle()` in firmware unit tests disarms when `alarm == 1`, otherwise dispatches `Open` or `Close`.)
 
-| Current Mode (`security`) | `alarm` | Current `state` | `outside \|\| inside` | Command / Button | Next Mode | Next `state` | Next `alarm` | Side Effects / Event |
+| Current Mode (`security`) | `alarm` | Current `state` | `outside \|\| inside` | Command | Next Mode | Next `state` | Next `alarm` | Side Effects / Event |
 | :---: | :---: | --- | :---: | --- | :---: | --- | :---: | --- |
-| Any | `1` | Any | `0` or `1` | `Disarm` or Button | *Unchanged* | *Unchanged* | `0` | `acknowledged_ = 1`; `ALARM_DISARMED` (`info`) |
+| Any | `1` | Any | `0` or `1` | `Disarm` | *Unchanged* | *Unchanged* | `0` | `acknowledged_ = 1`; `ALARM_DISARMED` (`info`) |
 | Any | `0` | Any | `0` or `1` | `Disarm` | *Unchanged* | *Unchanged* | `0` | No-op |
 | `AUTO` (`0`) | `0` or `1` | `CLOSED` | `0` or `1` | `Security` | `SECURITY` (`1`) | `CLOSED` | *Unchanged* | Clears `visit_`/`visitor`/`acknowledged_`; `DOOR_MODE_SECURITY` |
 | `AUTO` (`0`) | `0` or `1` | `OPENING` / `OPEN` / `CLOSING` | `0` or `1` | `Security` | `SECURITY` (`1`) | `CLOSING` | *Unchanged* | Clears `visit_`/`visitor`/`acknowledged_`; `DOOR_MODE_SECURITY` |
 | `SECURITY` (`1`) | `0` or `1` | Any | `0` or `1` | `Auto` | `AUTO` (`0`) | *Unchanged* | *Unchanged* | Clears `visit_`/`visitor`/`acknowledged_`; `DOOR_MODE_AUTO` |
-| `AUTO` (`0`) | `0` or `1` | `CLOSED` / `CLOSING` | `0` or `1` | `Open` or Button (`alarm=0`) | `AUTO` (`0`) | `OPENING` | *Unchanged* | Target `90°` |
-| `SECURITY` (`1`) | `0` or `1` | `CLOSED` / `CLOSING` | `0` or `1` | `Open` or Button (`alarm=0`) | `SECURITY` (`1`) | `OPENING` | *Unchanged* | `acknowledged_ = 1`; target `90°` |
+| `AUTO` (`0`) | `0` or `1` | `CLOSED` / `CLOSING` | `0` or `1` | `Open` | `AUTO` (`0`) | `OPENING` | *Unchanged* | Target `90°` |
+| `SECURITY` (`1`) | `0` or `1` | `CLOSED` / `CLOSING` | `0` or `1` | `Open` | `SECURITY` (`1`) | `OPENING` | *Unchanged* | `acknowledged_ = 1`; target `90°` |
 | `SECURITY` (`1`) | `0` or `1` | `OPEN` / `OPENING` | `0` or `1` | `Open` | `SECURITY` (`1`) | *Unchanged* | *Unchanged* | `acknowledged_ = 1` |
-| `AUTO` (`0`) | `0` or `1` | `OPEN` / `OPENING` | `1` | `Close` or Button (`alarm=0`) | `AUTO` (`0`) | *Unchanged* | *Unchanged* | Ignored (never closes on a person in `AUTO`) |
-| `AUTO` (`0`) | `0` or `1` | `OPEN` / `OPENING` | `0` | `Close` or Button (`alarm=0`) | `AUTO` (`0`) | `CLOSING` | *Unchanged* | Target `0°` |
-| `SECURITY` (`1`) | `0` or `1` | `OPEN` / `OPENING` | `0` or `1` | `Close` or Button (`alarm=0`) | `SECURITY` (`1`) | `CLOSING` | *Unchanged* | Target `0°` |
+| `AUTO` (`0`) | `0` or `1` | `OPEN` / `OPENING` | `1` | `Close` | `AUTO` (`0`) | *Unchanged* | *Unchanged* | Ignored (never closes on a person in `AUTO`) |
+| `AUTO` (`0`) | `0` or `1` | `OPEN` / `OPENING` | `0` | `Close` | `AUTO` (`0`) | `CLOSING` | *Unchanged* | Target `0°` |
+| `SECURITY` (`1`) | `0` or `1` | `OPEN` / `OPENING` | `0` or `1` | `Close` | `SECURITY` (`1`) | `CLOSING` | *Unchanged* | Target `0°` |
 
 > Note: Switching between `AUTO` and `SECURITY` does **not** clear a latched `alarm`.
 
@@ -120,7 +121,7 @@ In `SECURITY` mode:
 ## 3. Smart Lamp Post (`lamp.h` / `lamp.cpp`)
 
 **Modes:** `AUTO` (default), `FORCED_ON`, `FORCED_OFF`  
-**Input:** 12-bit LDR ADC (GPIO 36, `0–4095`), sampled every `200 ms` (`LDR_SAMPLE_MS`) into a 10-sample moving average (`ldr`).  
+**Input:** 12-bit LDR ADC (GPIO 32, `0–4095`), sampled every `200 ms` (`LDR_SAMPLE_MS`) into a 10-sample moving average (`ldr`).  
 **Polarity & Thresholds:** `LDR_HIGHER_IS_DARKER = true`, `LAMP_ON_THRESHOLD = 2400`, `LAMP_OFF_THRESHOLD = 1800`, `LAMP_SWITCH_DELAY_MS = 1000 ms`.  
 **Output:** Lamp pin (GPIO 25 = `lamp.on`).
 

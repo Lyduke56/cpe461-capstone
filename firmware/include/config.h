@@ -2,10 +2,10 @@
 #include <stdint.h>
 namespace cfg {
 constexpr int GATE_LEFT_PIN = 18, GATE_RIGHT_PIN = 19, DOOR_PIN = 21;
-constexpr int GATE_A_PIN = 32, GATE_B_PIN = 33, OUTSIDE_PIN = 34, INSIDE_PIN = 35;
-constexpr int GATE_BUTTON_PIN = 27, DOOR_BUTTON_PIN = 14, BUZZER_PIN = 23;
-constexpr int GREEN_PIN = 22, RED_PIN = 4, LAMP_PIN = 25, LDR_PIN = 36;
-constexpr bool IR_ACTIVE_LOW = true;
+constexpr int GATE_A_PIN = 34, GATE_B_PIN = 35, OUTSIDE_PIN = 33, INSIDE_PIN = -1;
+constexpr int GATE_BUTTON_PIN = -1, DOOR_BUTTON_PIN = -1, BUZZER_PIN = 23;
+constexpr int GREEN_PIN = 22, RED_PIN = 4, LAMP_PIN = 25, LDR_PIN = 32;
+constexpr bool IR_ACTIVE_LOW = true, DOOR_ACTIVE_LOW = false;
 // Flip this if the real active buzzer behaves inverted.
 constexpr bool BUZZER_ACTIVE_LOW = false, LDR_HIGHER_IS_DARKER = true;
 constexpr int GATE_LEFT_CLOSED = 0, GATE_LEFT_OPEN = 90;
