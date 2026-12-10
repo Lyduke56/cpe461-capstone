@@ -11,14 +11,14 @@ when checking an item. Native logic tests are supporting evidence, not Wokwi res
 - [ ] 4. Detect an object on A during WARNING or CLOSING. The gate reopens and reports obstruction.
 - [ ] 5. With A detected, gate close is refused and reports why.
 - [ ] 6. Send `gate open` / `gate close` (via app or Serial). It opens/closes, respecting obstruction safety.
-- [ ] 7. In AUTO (green LED), Door ultrasonic proximity detection (`outside`, `<= 15 cm`) opens the door; clearance (`> 15 cm`) closes it after three seconds.
+- [ ] 7. In AUTO, Door ultrasonic proximity detection (`outside`, `<= 15 cm`) opens the door; clearance (`> 15 cm`) closes it after three seconds.
 - [ ] 8. (If an inside sensor is enabled) Repeat Auto opening/closing with the inside sensor; otherwise verify `inside` stays `false`.
 - [ ] 9. mode security sets red on/green off; outside detection produces one visitor event after two continuous seconds while the door stays shut.
 - [ ] 10. Keep outside detected for ten seconds. The alarm sounds, red flashes and the intruder event prints.
 - [ ] 11. Send `disarm` (via app or Serial) to silence the alarm without opening the door; it stays silenced until this visit ends.
 - [ ] 12. End the visit, trigger another alarm, then disarm over Serial.
 - [ ] 13. In SECURITY, door open opens and then closes after both sensors clear; mode stays Security.
-- [ ] 14. Servos move smoothly while the intruder alarm is active (red LED flashing, `INTRUDER_ALARM` event in Serial/app; no hardware buzzer).
+- [ ] 14. Servos move smoothly while the intruder alarm is active (`INTRUDER_ALARM` event in Serial/app; no hardware buzzer or alarm LED).
 - [ ] 15. Lower photoresistor light; after smoothing and threshold delay, lamp switches on with an event.
 - [ ] 16. Raise light; lamp switches off with an event.
 - [ ] 17. Keep readings around the boundary; hysteresis prevents flickering.

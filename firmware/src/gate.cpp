@@ -45,6 +45,10 @@ void Gate::update(uint32_t n, const Inputs& i) {
     setState(opening ? State::OPEN : State::CLOSED);
     first_ = pass_ = 0;
     clearing_ = false;
+    // A car already waiting at a sensor when the gate finishes opening counts as a fresh
+    // detection, so "wait at A, open, drive through" is still seen as A -> B.
+    if (opening)
+      prevA_ = prevB_ = false;
     event(opening ? "GATE_OPENED" : "GATE_CLOSED", opening ? "Gate opened" : "Gate closed", "info",
           n);
   }

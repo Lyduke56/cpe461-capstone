@@ -153,8 +153,8 @@ Once both the ESP32 and App show **Connected** and **Online**:
 
 1. **Gate:** Tap **Open** in the app → both gate servos sweep to `90°`, then trigger Gate IR A → Gate IR B and clear both → after `1.5 s` clear delay + `1.5 s` `WARNING` state (shown in the app/Serial; no buzzer), the gate closes automatically.
 2. **Door:**
-   - In **Auto** mode (green LED on): trigger the Door sensor → door opens, then closes `3 s` after clear.
-   - Switch to **Security** mode (red LED solid): trigger the outside sensor continuously for `2 s` → `DOOR_VISITOR` notification; keep active `10 s` → `INTRUDER_ALARM` notification in the app and the red LED flashes (software alarm, no buzzer); tap **Disarm** in the app to clear it.
+   - In **Auto** mode: trigger the Door sensor → door opens, then closes `3 s` after clear.
+   - Switch to **Security** mode (shown in the app): trigger the outside sensor continuously for `2 s` → `DOOR_VISITOR` notification; keep active `10 s` → `INTRUDER_ALARM` notification in the app (software alarm, no buzzer or alarm LED); tap **Disarm** in the app to clear it.
 3. **Lamp:** Test **On** / **Off** / **Auto** in the app, then cover/uncover the LDR in **Auto** mode and verify updates appear in the app within ~`2 s`.
 4. **Offline test:** Turn off mobile data on the hotspot phone and repeat controls—everything should continue working.
 

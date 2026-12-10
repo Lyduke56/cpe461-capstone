@@ -153,12 +153,7 @@ In `SECURITY` mode:
 
 ## 4. Shared Hardware Outputs Truth Table (`house.cpp`)
 
-The Green and Red LEDs are driven from the Door state. There is no hardware buzzer:
-the intruder alarm and the gate `WARNING` state are signalled in software only
-(MQTT status/events → app notifications, and Serial logs).
-
-| `door.security` | `door.alarm` | Green LED (GPIO 22) | Red LED (GPIO 4) |
-| :---: | :---: | --- | --- |
-| `0` (`AUTO`) | `0` | **ON** (`1`) | **OFF** (`0`) |
-| `1` (`SECURITY`) | `0` | **OFF** (`0`) | **ON** (solid `1`) |
-| `0` or `1` | `1` | **OFF** (`0`) | **Flashing** (`250 ms` half-period) |
+There are no shared indicator outputs: no buzzer and no Auto/Security mode LEDs.
+The door mode, the intruder alarm and the gate `WARNING` state are signalled in
+software only (MQTT status/events → app notifications, Serial logs and `status`).
+The only non-servo output is the lamp LED (GPIO 25), which mirrors `lamp.on`.

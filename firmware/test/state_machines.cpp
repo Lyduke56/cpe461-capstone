@@ -94,6 +94,36 @@ int main() {
   i = {};
   advance(gate, i, n, 1000);
   assert(gate.state == Gate::State::OPEN);
+  // A car already waiting at A when the gate opens still counts as entering.
+  gate.command(Action::Close, Source::App, n, i);
+  advance(gate, i, n, 1500);
+  assert(gate.state == Gate::State::CLOSED);
+  events.clear();
+  i.gateA = true;
+  gate.command(Action::Open, Source::App, n, i);
+  advance(gate, i, n, 1500);
+  assert(gate.state == Gate::State::OPEN);
+  i.gateB = true;
+  advance(gate, i, n, 60);
+  i.gateA = false;
+  advance(gate, i, n, 60);
+  i.gateB = false;
+  advance(gate, i, n, 5000);
+  assert(gate.state == Gate::State::CLOSED && saw("GATE_ENTRY"));
+  // A car already waiting at B when the gate opens counts as leaving: stays open.
+  events.clear();
+  i.gateB = true;
+  gate.command(Action::Open, Source::App, n, i);
+  advance(gate, i, n, 1500);
+  assert(gate.state == Gate::State::OPEN);
+  i.gateA = true;
+  advance(gate, i, n, 60);
+  i.gateB = false;
+  advance(gate, i, n, 60);
+  i.gateA = false;
+  advance(gate, i, n, 5000);
+  assert(gate.state == Gate::State::OPEN && !saw("GATE_ENTRY"));
+  i = {};
   Door door(event);
   i.outside = true;
   advance(door, i, n, 1500);

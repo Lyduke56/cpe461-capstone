@@ -154,8 +154,9 @@ distance controls to vary light and door presence.
 
 Servos use explicitly allocated timer 0 (channels 0, 1 and 8). There is no
 hardware buzzer: the intruder alarm and the gate's pre-close warning are signalled
-in software only, as MQTT events/status (phone notifications in the app), Serial
-logs, and the flashing red LED for the alarm.
+in software only, as MQTT events/status (phone notifications in the app) and Serial
+logs. There are no Auto/Security mode LEDs either; the door mode and alarm state are
+shown in the app and by `status`.
 
 Placeholders let the firmware compile without credentials. AWS intentionally
 stays disconnected until valid settings/certificates exist; hardware tests
@@ -262,8 +263,6 @@ Every GPIO is centralized in [firmware/include/config.h](firmware/include/config
 | Inside door sensor | — | Disabled (`INSIDE_PIN = -1`); single-sensor Door setup |
 | Gate button | — | Disabled (`GATE_BUTTON_PIN = -1`); manual control via app/Serial |
 | Door button | — | Disabled (`DOOR_BUTTON_PIN = -1`); manual control/disarm via app/Serial |
-| Auto green LED | 22 | GPIO → 220Ω → anode; cathode to GND |
-| Security red LED | 4 | GPIO → 220Ω → anode; cathode to GND |
 | Lamp white LED | 25 | GPIO → 220Ω → anode; cathode to GND |
 | LDR divider / AO | 32 | ADC1 input; 0–3.3V only |
 

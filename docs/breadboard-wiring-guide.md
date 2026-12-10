@@ -26,7 +26,7 @@ Always use the **printed pin labels** on the ESP32 (`D25`, `25`, `GPIO25`), neve
 | 1 | **2 kΩ** resistor (or 2 more 1 kΩ in series) | HC-SR04 ECHO divider | Red-black-red |
 | 1 | **0.1 µF** ceramic capacitor | Smooths 3.3V | Small disc, marked `104`, no polarity |
 | 1 | **470–1000 µF** electrolytic capacitor, **10V or higher** | Smooths servo 5V | Can shape, stripe = `−` leg |
-| 1 | LDR module (`VCC`, `GND`, `AO`, maybe `DO`) | Lamp light sensor | |
+| 1 | LDR module (`VCC`, `GND`, and `AO` and/or `DO`) | Lamp light sensor | |
 | 2 | IR obstacle modules (`VCC`, `GND`, `OUT`) | Gate A and B | Blue potentiometer on top |
 | 1 | HC-SR04 (`VCC`, `TRIG`, `ECHO`, `GND`) | Door sensor | Two silver "eyes" |
 | 3 | SG90 servos | Gate left, gate right, door | Brown/red/orange wires |
@@ -43,7 +43,7 @@ Resistor colours are for 4-band resistors. If yours have 5 bands, check them wit
  3V3         ->  TOP + rail     (3.3V for the sensors)
  GND         ->  TOP - rail
  GPIO 25     ->  Lamp LED long leg                         220 Ω resistor
- GPIO 32     <-  LDR module AO
+ GPIO 32     <-  LDR module AO (or DO if the module has no AO)
  GPIO 34     <-  IR sensor A  OUT   (outer, at the gateway)
  GPIO 35     <-  IR sensor B  OUT   (inner, 1 car length in)
  GPIO 26     ->  HC-SR04 TRIG
@@ -153,14 +153,16 @@ Each column of 5 holes is connected underneath. The two LED legs must **not** sh
 
 | LDR module pin | Connect to |
 | --- | --- |
-| `VCC` | **TOP +** (3.3V). **Not 5V** |
+| `VCC` | **TOP +** (3.3V). **Not 5V**, or the output sends 5V into GPIO 32 |
 | `GND` | **TOP −** |
-| `AO` (analog out) | **GPIO 32** |
-| `DO` (if present) | **nothing**. Leave it empty |
+| `AO` (analog out), **if your module has it** | **GPIO 32**. Leave `DO` empty |
+| `DO` (digital out), **if it has only `DO`** | **GPIO 32** |
 
-No resistor is needed: the module has its own.
+No resistor is needed: the module has its own. The firmware works with either output; no code change is needed.
 
-**Test passes when:** `[LDR] average=` changes as the light changes. Room light gave about **1730** on our board.
+### If you used `AO` (smooth reading)
+
+**Test passes when:** `[LDR] average=` changes smoothly as the light changes.
 - **Cover the LDR fully with your hand:** the number should go **up**.
 - **Shine a phone light on it:** the number should go **down**.
 
@@ -169,6 +171,22 @@ With `lamp auto`, the lamp turns **on** when the average stays above **2400** fo
 If covering it never gets above 2400, write down the room and covered values and adjust `LAMP_ON_THRESHOLD` / `LAMP_OFF_THRESHOLD` in [config.h](../firmware/include/config.h). Keep ON above OFF.
 
 If the number goes **down** when covered, your module is wired the other way round inside. Set `LDR_HIGHER_IS_DARKER = false` in config.h and swap the thresholds so ON is below OFF.
+
+### If you used `DO` (on/off reading)
+
+`DO` is either about 0V or 3.3V, so the reading jumps between about **0** and about **4095** instead of changing smoothly. That still crosses the 2400 / 1800 thresholds, so the lamp switches correctly.
+
+**The module's blue potentiometer sets how dark it must get.** The module's `DO` LED shows which side of the threshold it is on.
+
+**Test passes when:**
+1. Run `lamp auto`.
+2. Turn the potentiometer until the `DO` LED is just at the edge of switching in room light.
+3. Cover the LDR: `[LDR] average=` climbs towards **4095**, and the lamp LED turns on about 2 seconds later.
+4. Uncover it: the reading drops towards **0**, and the lamp turns off.
+
+If it works **backwards** (lamp on in light, off in the dark), your module's `DO` is inverted. Set `LDR_HIGHER_IS_DARKER = false` in config.h and swap the thresholds (`LAMP_ON_THRESHOLD = 1800`, `LAMP_OFF_THRESHOLD = 2400`), then upload again.
+
+With `DO`, the app and Serial show only about 0 or 4095, not a real brightness value. For a smooth value, use a bare LDR with a `10 kΩ` resistor (below).
 
 > [!NOTE]
 > **Using a bare 2-leg LDR instead of a module?** Build the divider yourself:

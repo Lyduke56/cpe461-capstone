@@ -20,8 +20,6 @@ Every pin is defined in [firmware/include/config.h](../firmware/include/config.h
 | **Door Ultrasonic TRIG** | `26` | HC-SR04 `TRIG` ← GPIO `26` (`OUTSIDE_TRIG_PIN = 26`) | `10 µs` trigger pulse every `70 ms` |
 | **Door Ultrasonic ECHO** | `33` | HC-SR04 `ECHO` → `1 kΩ` / `2 kΩ` voltage divider → GPIO `33` (`OUTSIDE_ECHO_PIN = 33`) | `<= 15 cm` = detected (`outside: true`), `> 15 cm` = clear |
 | **Door Inside Sensor** | — | Disabled (`INSIDE_PIN = -1`) | Single-sensor Door setup (`inside: false`) |
-| **Auto Green LED** | `22` | GPIO `22` → `220 Ω` resistor → LED anode (`+`), cathode (`-`) → `GND` | ON in `AUTO` mode (unless alarm) |
-| **Security Red LED** | `4` | GPIO `4` → `220 Ω` resistor → LED anode (`+`), cathode (`-`) → `GND` | Solid ON in `SECURITY`; flashes on alarm |
 | **Lamp White LED** | `25` | GPIO `25` → `220 Ω` resistor → LED anode (`+`), cathode (`-`) → `GND` | Mirrors `lamp.on` |
 | **LDR Divider / AO** | `32` | `3.3V` → `10 kΩ` resistor → GPIO `32` junction → LDR → `GND` (or `AO`) | Higher ADC (`0–4095`) = darker |
 
@@ -63,8 +61,8 @@ Send one command per line in the Serial Monitor:
 | `gate open` | Gate Left (`GPIO 18`) sweeps `0° → 90°`, Gate Right (`GPIO 19`) sweeps `180° → 90°`; prints `[GATE] CLOSED -> OPENING`, then `OPENING -> OPEN` |
 | `gate close` | Both gate servos sweep back (`0°` / `180°`) unless `Gate IR A` is blocked |
 | `door open` | Door servo (`GPIO 21`) sweeps `0° → 90°`; closes automatically `3 s` after the ultrasonic sensor clears (`> 15 cm`) |
-| `mode security` | Green LED (`GPIO 22`) turns OFF, Red LED (`GPIO 4`) turns solid ON, door closes if open |
-| `mode auto` | Green LED turns ON, Red LED turns OFF (unless alarm is active) |
+| `mode security` | `status` shows door `"mode":"SECURITY"`; door closes if open (no mode LEDs) |
+| `mode auto` | `status` shows door `"mode":"AUTO"` |
 | `lamp on` | White LED (`GPIO 25`) turns ON immediately |
 | `lamp off` | White LED turns OFF immediately |
 | `lamp auto` | Lamp returns to LDR threshold control |
@@ -84,7 +82,7 @@ Send one command per line in the Serial Monitor:
    - Run `mode auto`, place your hand/object `<= 15 cm` in front of the HC-SR04 → door opens immediately, then closes `3 s` after moving away (`> 15 cm`).
    - Run `mode security`, hold an object `<= 15 cm` in front of the HC-SR04 continuously:
      - At `2 s`: `DOOR_VISITOR` event prints; door stays closed.
-     - At `10 s`: `INTRUDER_ALARM` prints (and is published to the app), Red LED flashes. No buzzer — the alarm is software-only.
+     - At `10 s`: `INTRUDER_ALARM` prints (and is published to the app) and `status` shows `"alarm":true`. No buzzer or alarm LED — the alarm is software-only.
      - Send `disarm` (or tap **Disarm** in the app) → alarm stops; run `mode auto` if needed.
 3. **LDR Calibration (`GPIO 32`):**
    - Run `lamp auto` and watch `[LDR] average=...` in Serial Monitor:
