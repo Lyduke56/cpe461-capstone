@@ -152,9 +152,10 @@ GND position for detected. Both side contacts are driven, including GPIO 34 and
 photoresistor (`ldr:AO`) feeds GPIO 32. Use the photoresistor and ultrasonic
 distance controls to vary light and door presence.
 
-Servos use explicitly allocated timer 0 (channels 0, 1 and 8). The simulated
-buzzer uses channel 6/timer 3 at 2 kHz. Real hardware drives the active buzzer as
-a digital output. Confirm simultaneous motion and sound in the simulator.
+Servos use explicitly allocated timer 0 (channels 0, 1 and 8). There is no
+hardware buzzer: the intruder alarm and the gate's pre-close warning are signalled
+in software only, as MQTT events/status (phone notifications in the app), Serial
+logs, and the flashing red LED for the alarm.
 
 Placeholders let the firmware compile without credentials. AWS intentionally
 stays disconnected until valid settings/certificates exist; hardware tests
@@ -261,7 +262,6 @@ Every GPIO is centralized in [firmware/include/config.h](firmware/include/config
 | Inside door sensor | — | Disabled (`INSIDE_PIN = -1`); single-sensor Door setup |
 | Gate button | — | Disabled (`GATE_BUTTON_PIN = -1`); manual control via app/Serial |
 | Door button | — | Disabled (`DOOR_BUTTON_PIN = -1`); manual control/disarm via app/Serial |
-| Active buzzer | 23 | Module signal; polarity configurable |
 | Auto green LED | 22 | GPIO → 220Ω → anode; cathode to GND |
 | Security red LED | 4 | GPIO → 220Ω → anode; cathode to GND |
 | Lamp white LED | 25 | GPIO → 220Ω → anode; cathode to GND |
@@ -281,8 +281,7 @@ servo power separately. This helps prevent ESP32 resets as motors start.
 Power IR modules in a configuration that produces a maximum 3.3V GPIO signal;
 if a module needs 5V and outputs 5V (such as the 5V HC-SR04 `ECHO` pin), use a
 voltage divider (e.g. `1 kΩ` from `ECHO` to `GPIO 33` and `2 kΩ` from `GPIO 33`
-to `GND`) or level shifter. Do not feed 5V into any ESP32 input. Verify the active
-buzzer module's input current/interface.
+to `GND`) or level shifter. Do not feed 5V into any ESP32 input.
 
 For the default higher-is-darker LDR configuration: 3.3V → 10kΩ resistor →
 GPIO36/divider junction → LDR → GND. Reversing the divider changes polarity.

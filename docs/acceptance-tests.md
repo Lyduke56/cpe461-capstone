@@ -18,7 +18,7 @@ when checking an item. Native logic tests are supporting evidence, not Wokwi res
 - [ ] 11. Send `disarm` (via app or Serial) to silence the alarm without opening the door; it stays silenced until this visit ends.
 - [ ] 12. End the visit, trigger another alarm, then disarm over Serial.
 - [ ] 13. In SECURITY, door open opens and then closes after both sensors clear; mode stays Security.
-- [ ] 14. Servos move smoothly while the simulated buzzer sounds; verify independent LEDC timers.
+- [ ] 14. Servos move smoothly while the intruder alarm is active (red LED flashing, `INTRUDER_ALARM` event in Serial/app; no hardware buzzer).
 - [ ] 15. Lower photoresistor light; after smoothing and threshold delay, lamp switches on with an event.
 - [ ] 16. Raise light; lamp switches off with an event.
 - [ ] 17. Keep readings around the boundary; hysteresis prevents flickering.

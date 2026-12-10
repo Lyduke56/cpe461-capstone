@@ -20,7 +20,6 @@ Every pin is defined in [firmware/include/config.h](../firmware/include/config.h
 | **Door Ultrasonic TRIG** | `26` | HC-SR04 `TRIG` ← GPIO `26` (`OUTSIDE_TRIG_PIN = 26`) | `10 µs` trigger pulse every `70 ms` |
 | **Door Ultrasonic ECHO** | `33` | HC-SR04 `ECHO` → `1 kΩ` / `2 kΩ` voltage divider → GPIO `33` (`OUTSIDE_ECHO_PIN = 33`) | `<= 15 cm` = detected (`outside: true`), `> 15 cm` = clear |
 | **Door Inside Sensor** | — | Disabled (`INSIDE_PIN = -1`) | Single-sensor Door setup (`inside: false`) |
-| **Active Buzzer** | `23` | Signal / `+` → GPIO `23`, `-` → `GND` | `HIGH` = sound (`BUZZER_ACTIVE_LOW = false`) |
 | **Auto Green LED** | `22` | GPIO `22` → `220 Ω` resistor → LED anode (`+`), cathode (`-`) → `GND` | ON in `AUTO` mode (unless alarm) |
 | **Security Red LED** | `4` | GPIO `4` → `220 Ω` resistor → LED anode (`+`), cathode (`-`) → `GND` | Solid ON in `SECURITY`; flashes on alarm |
 | **Lamp White LED** | `25` | GPIO `25` → `220 Ω` resistor → LED anode (`+`), cathode (`-`) → `GND` | Mirrors `lamp.on` |
@@ -53,7 +52,7 @@ Every pin is defined in [firmware/include/config.h](../firmware/include/config.h
 
 ## 3. Stage 2 — PC-to-Hardware Test via USB Serial (No Wi-Fi Needed)
 
-Hardware logic runs independently of Wi-Fi/MQTT, so you can validate every servo, sensor, LED, and the buzzer over USB Serial first (physical buttons are disabled; manual open/close/disarm use the app or Serial).
+Hardware logic runs independently of Wi-Fi/MQTT, so you can validate every servo, sensor, and LED over USB Serial first (there is no hardware buzzer; alarms are software-only) (physical buttons are disabled; manual open/close/disarm use the app or Serial).
 
 ### 3.1 Actuator & LED Test Commands
 Send one command per line in the Serial Monitor:
@@ -78,14 +77,14 @@ Send one command per line in the Serial Monitor:
 1. **Gate IR A (`GPIO 34`) & Gate IR B (`GPIO 35`):**
    - Run `gate open`.
    - Wave an object in front of **IR A**, then **IR B**, then clear **A** then **B**.
-   - Expected: after `1.5 s` clear delay (`GATE_CLEAR_DELAY_MS`), the buzzer (`GPIO 23`) beeps for `1.5 s` (`WARNING`), then the gate closes.
+   - Expected: after `1.5 s` clear delay (`GATE_CLEAR_DELAY_MS`), the gate enters `WARNING` for `1.5 s` (Serial `[GATE] OPEN -> WARNING`), then closes.
    - Re-open with `gate open`, trigger **IR B** then **IR A**, and clear both → gate **stays open**.
    - While closing, block **IR A** → gate immediately reopens and logs `GATE_OBSTRUCTION`.
 2. **Door HC-SR04 Ultrasonic Sensor (`TRIG = GPIO 26`, `ECHO = GPIO 33`):**
    - Run `mode auto`, place your hand/object `<= 15 cm` in front of the HC-SR04 → door opens immediately, then closes `3 s` after moving away (`> 15 cm`).
    - Run `mode security`, hold an object `<= 15 cm` in front of the HC-SR04 continuously:
      - At `2 s`: `DOOR_VISITOR` event prints; door stays closed.
-     - At `10 s`: `INTRUDER_ALARM` prints, Red LED flashes, Buzzer sounds (`300 ms ON / 300 ms OFF`).
+     - At `10 s`: `INTRUDER_ALARM` prints (and is published to the app), Red LED flashes. No buzzer — the alarm is software-only.
      - Send `disarm` (or tap **Disarm** in the app) → alarm stops; run `mode auto` if needed.
 3. **LDR Calibration (`GPIO 32`):**
    - Run `lamp auto` and watch `[LDR] average=...` in Serial Monitor:
@@ -145,7 +144,7 @@ Once Serial tests pass, test Wi-Fi + MQTT directly from your PC without needing 
 
 - [ ] Servos run on external `5V 2A` + `470 µF–1000 µF` capacitor + shared GND (plus `0.1 µF` on `3.3V`/`GND`); ESP32 never resets when all servos move together.
 - [ ] All sensor signals at ESP32 pins stay `<= 3.3V` and `GPIO 34`/`35` are driven by the Gate IR modules (not floating).
-- [ ] Gate `A -> B` closes after `1.5 s` + warning beep; `B -> A` stays open; blocking `A` stops closing.
+- [ ] Gate `A -> B` closes after `1.5 s` + `1.5 s` `WARNING`; `B -> A` stays open; blocking `A` stops closing.
 - [ ] Door ultrasonic sensor triggers cleanly at `<= 15 cm` in `AUTO` and `SECURITY` (with `1 kΩ`/`2 kΩ` voltage divider on `ECHO` → `GPIO 33`).
 - [ ] LDR `[LDR] average` values calibrated against `LAMP_ON_THRESHOLD` and `LAMP_OFF_THRESHOLD`.
 - [ ] PC `mosquitto_sub` / `mosquitto_pub` commands control the hardware and publish updated snapshots.

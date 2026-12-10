@@ -5,7 +5,6 @@
 #include <ESP32Servo.h>
 
 #include "buttons.h"
-#include "buzzer.h"
 #include "door.h"
 #include "event_limiter.h"
 #include "gate.h"
@@ -26,7 +25,6 @@ Door door(event);
 Lamp lamp(event);
 Sensors sensors;
 Buttons buttons;
-Buzzer buzzer;
 Servo left, right, doorServo;
 HouseSnapshot previous{};
 uint32_t lastSample = 0, lastLog = 0, lastLdrPublish = 0;
@@ -91,10 +89,7 @@ void beginHouse() {
   left.write(gate.left.angle());
   right.write(gate.right.angle());
   doorServo.write(door.servo.angle());
-  pinMode(cfg::GREEN_PIN, OUTPUT);
-  pinMode(cfg::RED_PIN, OUTPUT);
   pinMode(cfg::LAMP_PIN, OUTPUT);
-  buzzer.begin();
 }
 void updateHouse() {
   uint32_t n = millis();
@@ -138,10 +133,7 @@ void updateHouse() {
   left.write(gate.left.angle());
   right.write(gate.right.angle());
   doorServo.write(door.servo.angle());
-  digitalWrite(cfg::GREEN_PIN, !door.security && !door.alarm);
-  digitalWrite(cfg::RED_PIN, door.alarm ? (n / cfg::ALARM_FLASH_MS) % 2 : door.security);
   digitalWrite(cfg::LAMP_PIN, lamp.on);
-  buzzer.update(n, door.alarm, gate.state == Gate::State::WARNING);
   static uint32_t lastStatus = 0;
   if (force || first || elapsed(n, lastStatus, 20)) {
     lastStatus = n;

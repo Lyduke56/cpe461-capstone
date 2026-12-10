@@ -1,256 +1,291 @@
-# Beginner Breadboard Wiring & Laptop Test Guide
+# Breadboard Wiring Guide: Step-by-Step With a Test After Each Stage
 
-Step-by-step visual wiring guide matching the integrated breadboard schematic in [firmware/diagram.json](../firmware/diagram.json) and [firmware/include/config.h](../firmware/include/config.h).  
-**Do all wiring with the ESP32 unplugged from your laptop and the external 5V power supply turned off.**
+This guide matches the hardware we actually use:
 
----
+- **Lamp:** 1 white LED (GPIO 25) and 1 LDR module (GPIO 32)
+- **Gate:** 2 IR obstacle modules (GPIO 34 and 35) and 2 servos (GPIO 18 and 19)
+- **Door:** 1 HC-SR04 ultrasonic sensor (GPIO 26 and 33) and 1 servo (GPIO 21)
+- **Not used:** buzzer, green Auto LED, red Security LED. Alarms show in Serial and the app only.
 
-## 1. Visual Breadboard Layout (At a Glance)
+**Rule for every stage:** wire with the USB cable **unplugged** and the 5V supply **off**. Then plug in and run the test. Do not move to the next stage until the test passes. If a test fails, the mistake is in the wiring you just added.
 
-Your breadboard uses the **Top rail** for **`3.3V` logic** and the **Bottom rail** for **`5V` servo power**, with **both `-` (`GND`) rails bridged together**:
-
-```text
-  TOP RAIL (3.3V Logic) — cols 1..60
-  [tp +] = 3.3V (from ESP32 3V3)       <-- 0.1uF Cap across tp.28 & tn.28 -->
-  [tn -] = GND  (from ESP32 GND.1)     <-- bridged to bn at col 18 & col 45 -->
-  ================================================================================
-   bb1 Breadboard (ESP32 sits off to the side/below with jumper wires to rails)
-   - Lamp LED (-) -> tn.24         - LDR VCC -> tp.19, GND -> tn.20
-   - Buzzer (-)   -> tn.26         - HC-SR04 VCC -> bp.30 (5V), GND -> tn.34
-   - Gate IR A    -> tp.6 / tn.6   - Gate IR B -> tp.9 / tn.9
-   - Auto LED (-) -> bn.48         - Security LED (-) -> bn.42
-  ================================================================================
-  [bp +] = 5V (External 5V 2A supply)  <-- 470uF-1000uF Cap across bp.26 & bn.26 -->
-  [bn -] = GND  (Common GND)           <-- Servos V+/GND at cols 32, 38, 44 -->
-  BOTTOM RAIL (5V Servo Power) — cols 1..60
-
-                +-----------------------------------------------+
-                |              ESP32 DEVKIT                     |
-                |                                               |
-   LDR (AO) --->| GPIO 32                               GPIO 23 |---> Buzzer (+)
-   Echo (3.3V)>| GPIO 33 (via 1k/2k divider)            GPIO 22 |---> [220R] -> Green LED
-   Gate IR A -->| GPIO 34                               GPIO 21 |---> Door Servo (PWM)
-   Gate IR B -->| GPIO 35                               GPIO 19 |---> Gate R Servo (PWM)
-   Lamp LED <---| GPIO 25 <-- [220R]                    GPIO 18 |---> Gate L Servo (PWM)
-   HC-SR04 TRIG<| GPIO 26                               GPIO 4  |---> [220R] -> Red LED
-                +-----------------------------------------------+
-```
-
-> [!NOTE]
-> In Wokwi ([diagram.json](../firmware/diagram.json)), `esp:5V` feeds `bb1:bp.20` for convenience. On your **real physical breadboard**, feed the bottom `+` rail (`bp`) from an **external `5V 2A` supply** (not `esp:5V`), and keep the common `GND` bridges (`tn` ↔ `bn`).
-
-### Complete Signal & Power Flow
-
-```mermaid
-flowchart LR
-  subgraph PWR["Power Rails (Shared GND Only)"]
-    ESP33["ESP32 3V3 & GND + 0.1uF Cap"] --> LRAIL["Top Rail: 3.3V (tp) / GND (tn)"]
-    EXT5V["External 5V 2A + 470uF-1000uF Cap"] --> RRAIL["Bottom Rail: 5V (bp) / GND (bn)"]
-    LRAIL ---|"Common GND Bridges (tn <-> bn)"| RRAIL
-  end
-
-  subgraph IN["Inputs & Ultrasonic -> ESP32"]
-    LDR["LDR (VCC 3.3V, AO)"] -->|"GPIO 32"| ESP["ESP32 DevKit"]
-    ESP -->|"GPIO 26 (TRIG)"| US["Door HC-SR04 (VCC 5V, <= 15 cm)"]
-    US -->|"ECHO via 1k/2k divider -> GPIO 33"| ESP
-    IRA["Gate IR A (VCC 3.3V, LOW=detect)"] -->|"GPIO 34"| ESP
-    IRB["Gate IR B (VCC 3.3V, LOW=detect)"] -->|"GPIO 35"| ESP
-  end
-
-  subgraph OUT["ESP32 -> Outputs"]
-    ESP -->|"GPIO 22 + 220R"| LEDG["Green LED (Auto)"]
-    ESP -->|"GPIO 4 + 220R"| LEDR["Red LED (Security/Alarm)"]
-    ESP -->|"GPIO 25 + 220R"| LEDW["White LED (Lamp)"]
-    ESP -->|"GPIO 23"| BUZ["Active Buzzer"]
-    ESP -->|"GPIO 18, 19, 21 (PWM)"| SRV["3x SG90 Servos (5V from Bottom Rail)"]
-  end
-```
+Always use the **printed pin labels** on the ESP32 (`D25`, `25`, `GPIO25`), never a count of header positions.
 
 ---
 
-## 2. Quick Crash Course (How Breadboards & Parts Work)
+## Parts list
 
-### 2.1 How holes are connected underneath
+| Qty | Part | Used for | How to recognise it |
+| :---: | --- | --- | --- |
+| 1 | ESP32 DevKit + **data** USB cable | Brain | Some cables only charge; use one that uploads |
+| 1 | Breadboard + jumper wires | | |
+| 1 | External **5V 2A** supply | Servos and HC-SR04 | |
+| 1 | White LED | Lamp | Long leg = `+` |
+| 1 | **220 Ω** resistor | Lamp LED | Red-red-brown |
+| 1 | **1 kΩ** resistor | HC-SR04 ECHO divider | Brown-black-red |
+| 1 | **2 kΩ** resistor (or 2 more 1 kΩ in series) | HC-SR04 ECHO divider | Red-black-red |
+| 1 | **0.1 µF** ceramic capacitor | Smooths 3.3V | Small disc, marked `104`, no polarity |
+| 1 | **470–1000 µF** electrolytic capacitor, **10V or higher** | Smooths servo 5V | Can shape, stripe = `−` leg |
+| 1 | LDR module (`VCC`, `GND`, `AO`, maybe `DO`) | Lamp light sensor | |
+| 2 | IR obstacle modules (`VCC`, `GND`, `OUT`) | Gate A and B | Blue potentiometer on top |
+| 1 | HC-SR04 (`VCC`, `TRIG`, `ECHO`, `GND`) | Door sensor | Two silver "eyes" |
+| 3 | SG90 servos | Gate left, gate right, door | Brown/red/orange wires |
 
-```text
-  TOP RAIL:     [tp +] o--o--o--o--o--o--o--o--o--o  (connected left-to-right)
-                [tn -] o--o--o--o--o--o--o--o--o--o  (connected left-to-right)
-
-  MIDDLE GRID:  Col 1   Col 2   Col 3 ...
-                  a       a       a
-                  |       |       |   <-- 5 holes connected VERTICALLY in each half-column
-                  e       e       e
-                ======================= (center gap splits top a-e from bottom f-j)
-                  f       f       f
-                  |       |       |   <-- 5 holes connected VERTICALLY in each half-column
-                  j       j       j
-
-  BOTTOM RAIL:  [bp +] o--o--o--o--o--o--o--o--o--o  (connected left-to-right)
-                [bn -] o--o--o--o--o--o--o--o--o--o  (connected left-to-right)
-```
-
-- **Tip:** If your breadboard has a split in the middle of the `+`/`-` rails (some full-size boards split at column 30), bridge the left half and right half of each rail with small jumper wires!
-
-### 2.2 How to tell `+` and `-` on each part
-
-```text
-  LED                         470uF / 1000uF Capacitor      0.1uF Ceramic Cap
-     .---.                        .-------.                    .-----.
-    (     )                       |  | |  |                   (  104  )
-    |_____|  <- flat rim on (-)   |  | | -| <- grey stripe     '--+--'
-     |   |                        |  | | -|    = (-) short        | |
-     |   |                        '--+--+-'                     (no polarity)
-     |   |  short (-)               |   |
-     |      long (+)                |   short (-)
-                                    long (+)
-```
-
-| Part | Positive (`+`) / Signal | Negative (`-`) / Ground | Notes |
-| --- | --- | --- | --- |
-| **LED** | **Long leg** (Anode) | **Short leg + flat rim edge** (Cathode) | Always put a `220 Ω` resistor in series |
-| **Resistor** (`220 Ω`, `10 kΩ`) | *None (either way works)* | *None (either way works)* | `220 Ω` = red-red-brown; `10 kΩ` = brown-black-orange |
-| **`470 µF–1000 µF` Capacitor** | **Long leg** (no stripe) | **Short leg + white/grey `-` stripe** | Never put backwards! Goes on Bottom `5V` rail |
-| **`0.1 µF` Capacitor (`104`)** | *None (either way works)* | *None (either way works)* | Goes across Top `3.3V` and `GND` rail |
-| **SG90 Servo** | **Red wire** (`+5V`), **Orange/Yellow** (`Signal`) | **Brown or Black wire** (`GND`) | Signal goes to GPIO; Red goes to Bottom `5V` rail |
-| **LDR Module** (`VCC`, `GND`, `AO`) | `VCC` → `3.3V`, `AO` → **`GPIO 32`** | `GND` → `GND` | Use `AO` (Analog Out), not `DO` |
-| **Bare 2-leg LDR** | *None (either way works)* | *None (either way works)* | Use with a `10 kΩ` resistor divider to `GPIO 32` |
+Resistor colours are for 4-band resistors. If yours have 5 bands, check them with a multimeter.
 
 ---
 
-## 3. Step-by-Step Wiring
+## Final wiring at a glance
 
-### Step 1: Power Rails & Capacitors (Most Important)
+```text
+ ESP32 pin   ->  goes to                                   in between
+ ---------       -----------------------------------       ---------------------
+ 3V3         ->  TOP + rail     (3.3V for the sensors)
+ GND         ->  TOP - rail
+ GPIO 25     ->  Lamp LED long leg                         220 Ω resistor
+ GPIO 32     <-  LDR module AO
+ GPIO 34     <-  IR sensor A  OUT   (outer, at the gateway)
+ GPIO 35     <-  IR sensor B  OUT   (inner, 1 car length in)
+ GPIO 26     ->  HC-SR04 TRIG
+ GPIO 33     <-  HC-SR04 ECHO                              1 kΩ + 2 kΩ divider
+ GPIO 18     ->  Gate LEFT servo  orange wire
+ GPIO 19     ->  Gate RIGHT servo orange wire
+ GPIO 21     ->  Door servo       orange wire
 
-| Connection | From | To |
-| --- | --- | --- |
-| ESP32 logic `3.3V` | ESP32 **`3V3`** pin | **Top `+` rail (`tp`)** |
-| ESP32 logic `GND` | ESP32 **`GND`** pin | **Top `-` rail (`tn`)** |
-| Servo power `+5V` | External `5V 2A` supply **`+` (red)** | **Bottom `+` rail (`bp`)** |
-| Servo power `GND` | External `5V 2A` supply **`-` (black)** | **Bottom `-` rail (`bn`)** |
-| **Common Ground** | **Top `-` rail (`tn`)** | **Bottom `-` rail (`bn`)** *(e.g. col 18 & col 45)* |
-| Logic decoupling cap | **`0.1 µF`** leg 1 & leg 2 | **Top `+` (`tp`)** and **Top `-` (`tn`)** |
-| Servo bulk cap `+` | **`470 µF–1000 µF`** **long leg (`+`)** | **Bottom `+` rail (`bp`)** |
-| Servo bulk cap `-` | **`470 µF–1000 µF`** **striped short leg (`-`)** | **Bottom `-` rail (`bn`)** |
+ External 5V + ->  BOTTOM + rail  (5V for servos and HC-SR04)
+ External 5V - ->  BOTTOM - rail
+ TOP - rail  <-> BOTTOM - rail    (shared ground: REQUIRED)
+ TOP + rail  X   BOTTOM + rail    (NEVER connect these)
+
+ Leave EMPTY: GPIO 0, 1, 2, 3, 4, 6-11, 12, 15, 22, 23, EN, VIN/5V
+```
+
+```text
+  TOP + rail  (3.3V) ==========================================  <- ESP32 3V3
+  TOP - rail  (GND)  ==========================================  <- ESP32 GND
+                 |  [0.1 µF across TOP + and TOP -]
+                 |
+      LED, LDR module, IR A, IR B use the TOP rails
+                 |
+      common-ground jumper: TOP - <-> BOTTOM -
+                 |
+      HC-SR04 and 3 servos use the BOTTOM rails
+                 |  [470-1000 µF across BOTTOM + and BOTTOM -, stripe on -]
+  BOTTOM + rail (5V) ==========================================  <- External 5V +
+  BOTTOM - rail (GND)==========================================  <- External 5V -
+```
 
 > [!CAUTION]
-> **NEVER connect Top `+` (`3.3V`) to Bottom `+` (`5V`).** Only the `-` (`GND`) rails connect together.
+> Never connect the external 5V to the ESP32's `VIN`/`5V` pin, and never join the two `+` rails. The ESP32 gets its power from USB; the 5V supply feeds only the servos and the HC-SR04. The **only** link between the two halves is the ground (`−`) jumper.
+
+> [!TIP]
+> Many long breadboards have a **break in the middle of each rail**: look for a gap in the printed red/blue line. If yours does, add a short jumper across the gap on all four rails, or keep everything on one half.
 
 ---
 
-### Step 2: Wire the 3 LEDs & Active Buzzer
+## Stage 0: The ESP32 alone (nothing on the breadboard)
 
-#### 2.1 The 3 LEDs
+1. Plug in only the USB cable.
+2. Upload and open the monitor from the repository root:
+   ```powershell
+   pio run -d firmware -e esp32dev -t upload --upload-port COM8
+   pio device monitor -b 115200 -p COM8
+   ```
+   If the upload stalls at `Connecting.....`, hold **BOOT** until it says `Writing at ...`.
 
-```text
-  ESP32 GPIO ----[ 220 Ω Resistor ]----( Empty Column )----( + Long Leg | LED | Short Leg - )---- GND Rail
-```
+**Test passes when:** you see `[HOUSE] Ready on core 1...` after a reset (press `EN`), then `[LDR] average=...` once per second. Type `status` and press Enter; a `[STATUS] ...` line should appear.
 
-| LED | ESP32 Pin | Resistor | LED Long Leg (`+`) | LED Short Leg (`-`) |
-| --- | :---: | --- | --- | --- |
-| **White LED** (Lamp post) | **`GPIO 25`** | `220 Ω` → Column A | Column A | **Top `-` rail (`tn`)** |
-| **Green LED** (Auto mode) | **`GPIO 22`** | `220 Ω` → Column B | Column B | **Bottom `-` rail (`bn`)** |
-| **Red LED** (Security / Alarm) | **`GPIO 4`** | `220 Ω` → Column C | Column C | **Bottom `-` rail (`bn`)** |
+At this stage the LDR number and `sensorA`/`sensorB` are meaningless because nothing is connected yet. Ignore them.
 
-#### 2.2 Active Buzzer
-
-- **2-pin buzzer:** **`+` leg** (or longer leg) → **`GPIO 23`**; **`-` leg** → **Top `-` rail (`tn`)**.
-- **3-pin buzzer module:** `VCC` → **Top `+` (`tp`)**, `GND` → **Top `-` (`tn`)**, `I/O` / `SIG` → **`GPIO 23`**.
-
-*(No physical push buttons are wired (`GATE_BUTTON_PIN = -1`, `DOOR_BUTTON_PIN = -1`); manual open/close and disarming are done via the app or Serial.)*
+Close the monitor with **Ctrl+C** before you upload again.
 
 ---
 
-### Step 3: Wire the Sensors
+## Stage 1: Power rails and capacitors
 
-#### 3.1 Lamp LDR (`GPIO 32`)
+Unplug the USB cable. Do **not** connect the external 5V supply yet.
 
-- **3-pin or 4-pin LDR module (matches Wokwi `ldr`):**
-  - `VCC` → **Top `+` rail (`tp`, `3.3V`)**
-  - `GND` → **Top `-` rail (`tn`, `GND`)**
-  - **`AO`** (Analog Out) → **`GPIO 32`** *(do NOT use `DO`)*
-- **Bare 2-leg LDR + `10 kΩ` resistor:**
-  ```text
-  Top [+] (3.3V) ----[ 10 kΩ ]----+----[ LDR ]---- Top [-] (GND)
-                                  |
-                            Jumper to GPIO 32
-  ```
-
-#### 3.2 Door Ultrasonic Sensor — HC-SR04 (`GPIO 26` & `GPIO 33`)
-
-The firmware triggers `GPIO 26` every `70 ms` and detects presence (`outside = true`) when an object is **`<= 15 cm`** (`DOOR_DETECT_CM = 15.0` in [config.h](../firmware/include/config.h)).
-
-| Pin | Connect To | Notes |
+| Wire / part | From | To |
 | --- | --- | --- |
-| `VCC` | **Bottom `+` (`bp`, `5V`)** | Standard 5V HC-SR04 needs `5V` power |
-| `GND` | **Top or Bottom `-` rail (`GND`)** | Common ground |
-| `TRIG` | **`GPIO 26`** | ESP32 `3.3V` output triggers HC-SR04 `TRIG` directly |
-| `ECHO` | **`GPIO 33` via `5V → 3.3V` voltage divider** *(direct to `GPIO 33` in Wokwi)* | HC-SR04 `ECHO` outputs **`5V`** — **never** wire `ECHO` directly to `GPIO 33` on a real ESP32! |
-
-**Real Breadboard `ECHO` Voltage Divider (`5V → 3.3V`):**
-
-```text
-  HC-SR04 ECHO (5V) ----[ 1 kΩ ]----+----[ 2 kΩ ]---- GND Rail (tn/bn)
-                                    |
-                            Jumper to GPIO 33 (~3.3V max)
-```
-
-*(Tip: If you don't have a `2 kΩ` resistor, wire two `1 kΩ` resistors in series from `GPIO 33` to `GND`.)*
-
-#### 3.3 Two Gate IR Sensors (`GPIO 34` & `GPIO 35`)
-
-| Sensor | `VCC` | `GND` | `OUT` / `DO` |
-| --- | --- | --- | :---: |
-| **Gate IR A** (outer / gateway) | **Top `+` rail (`tp`, `3.3V`)** | **Top `-` rail (`tn`, `GND`)** | **`GPIO 34`** |
-| **Gate IR B** (inner) | **Top `+` rail (`tp`, `3.3V`)** | **Top `-` rail (`tn`, `GND`)** | **`GPIO 35`** |
+| Jumper | ESP32 **3V3** | **TOP +** rail |
+| Jumper | ESP32 **GND** | **TOP −** rail |
+| Jumper | **TOP −** rail | **BOTTOM −** rail (common ground) |
+| **0.1 µF** capacitor (`104`) | one leg in **TOP +** | other leg in **TOP −**. Either way round. Put it near the 3V3 jumper |
+| **470–1000 µF** capacitor | **long leg** (no stripe) in **BOTTOM +** | **striped short leg** in **BOTTOM −** |
 
 > [!WARNING]
-> Power the Gate IR modules from **3.3V** (`tp`) so `OUT` never sends `5V` into `GPIO 34`/`35`. These two pins have no internal pull-up, so make sure the IR modules are wired and driving `HIGH` when clear / `LOW` when blocked.
+> The big electrolytic capacitor **must** have its striped leg on `−`. Backwards, it can get hot, bulge or pop.
+
+**Test passes when:** with USB plugged back in, Serial still prints `[LDR] average=...` and the ESP32 does not feel hot. If you have a multimeter, the TOP rails read about **3.3V**.
+
+If the board stops printing or gets warm, something is shorting 3.3V to GND. Unplug and recheck this stage.
 
 ---
 
-### Step 4: Wire the 3 Servos (Last Step)
+## Stage 2: Lamp LED (GPIO 25)
 
-| Servo | **Red (`+5V`)** | **Brown/Black (`GND`)** | **Orange/Yellow (`Signal`)** |
+```text
+  ESP32 GPIO 25 --- jumper ---[ 220 Ω ]---+--- LED long leg (+)
+                                          |
+                                LED short leg (-) --- TOP - rail (GND)
+```
+
+1. Put the **220 Ω** resistor across two free columns, for example column 10 and column 14.
+2. Jumper from **GPIO 25** to the resistor's first column (10).
+3. Put the LED's **long leg** in the resistor's other column (14), and the **short leg** in a **different** free column (15).
+4. Jumper from the short leg's column (15) to the **TOP −** rail.
+
+Each column of 5 holes is connected underneath. The two LED legs must **not** share a column, or the LED is bypassed.
+
+**Test passes when:**
+- `lamp on` turns the LED on immediately.
+- `lamp off` turns it off.
+- Then type `lamp auto` to give control back to the LDR.
+
+**If it doesn't light:** move the GPIO 25 jumper to the **3V3** pin for a moment.
+- If it lights there, the LED is fine and the GPIO 25 jumper is in the wrong pin or column.
+- If it doesn't, the LED is backwards or not grounded.
+- If it lights but is very dim, replace the 220 Ω with **100 Ω**. White LEDs are dim on 3.3V.
+
+---
+
+## Stage 3: LDR module (GPIO 32)
+
+| LDR module pin | Connect to |
+| --- | --- |
+| `VCC` | **TOP +** (3.3V). **Not 5V** |
+| `GND` | **TOP −** |
+| `AO` (analog out) | **GPIO 32** |
+| `DO` (if present) | **nothing**. Leave it empty |
+
+No resistor is needed: the module has its own.
+
+**Test passes when:** `[LDR] average=` changes as the light changes. Room light gave about **1730** on our board.
+- **Cover the LDR fully with your hand:** the number should go **up**.
+- **Shine a phone light on it:** the number should go **down**.
+
+With `lamp auto`, the lamp turns **on** when the average stays above **2400** for 1 second, and **off** below **1800**.
+
+If covering it never gets above 2400, write down the room and covered values and adjust `LAMP_ON_THRESHOLD` / `LAMP_OFF_THRESHOLD` in [config.h](../firmware/include/config.h). Keep ON above OFF.
+
+If the number goes **down** when covered, your module is wired the other way round inside. Set `LDR_HIGHER_IS_DARKER = false` in config.h and swap the thresholds so ON is below OFF.
+
+> [!NOTE]
+> **Using a bare 2-leg LDR instead of a module?** Build the divider yourself:
+> ```text
+>   TOP + (3.3V) ---[ 10 kΩ ]---+---[ LDR ]--- TOP - (GND)
+>                               |
+>                           GPIO 32
+> ```
+
+---
+
+## Stage 4: Gate IR sensors (GPIO 34 and 35)
+
+| Module | `VCC` | `GND` | `OUT` |
 | --- | --- | --- | :---: |
-| **Gate Left** | **Bottom `+` rail (`bp`)** | **Bottom `-` rail (`bn`)** | **`GPIO 18`** |
-| **Gate Right** | **Bottom `+` rail (`bp`)** | **Bottom `-` rail (`bn`)** | **`GPIO 19`** |
-| **Door** | **Bottom `+` rail (`bp`)** | **Bottom `-` rail (`bn`)** | **`GPIO 21`** |
+| **IR A** (outer, at the gateway) | **TOP +** (3.3V) | **TOP −** | **GPIO 34** |
+| **IR B** (inner, about 1 car length inside) | **TOP +** (3.3V) | **TOP −** | **GPIO 35** |
+
+No resistors are needed.
+
+> [!WARNING]
+> Power these from **3.3V, not 5V**. On 5V their `OUT` pin sends 5V into the ESP32, which can damage it.
+>
+> GPIO 34 and 35 have nothing holding them HIGH. If an `OUT` wire is loose, the pin floats and the firmware may see "detected" all the time.
+
+Each module has two small LEDs: a **power** LED that is always on, and a **detect** LED that lights when something is in front.
+
+**Test passes when:** `status` shows
+- `"sensorA":false,"sensorB":false` with nothing in front of them, and
+- `true` for that sensor while your hand is about 5 cm in front of it.
+
+**If one is stuck on `true`** (its detect LED is always on):
+1. Turn its blue potentiometer **anticlockwise** with a small screwdriver until the detect LED goes off.
+2. Slowly turn it back until your hand triggers it at the distance you want.
+3. Point it at open space, not at the table, a wall or a shiny surface.
 
 ---
 
-## 4. Pre-Power Checklist & Laptop Test
+## Stage 5: External 5V and the HC-SR04 (GPIO 26 and 33)
 
-### 10-Second Visual Check (Before Plugging Anything In)
-- [ ] **Top `+` (`3.3V`)** and **Bottom `+` (`5V`)** are **NOT** connected to each other.
-- [ ] **Top `-` (`GND`)** and **Bottom `-` (`GND`)** **ARE** bridged together.
-- [ ] `470 µF–1000 µF` capacitor `-` stripe is on **Bottom `-` (`bn`)**.
-- [ ] All 3 LEDs have a `220 Ω` resistor and their short leg (`-`) goes to `GND`.
-- [ ] All 3 servo **Red** wires are on **Bottom `+` (`bp`)**.
+Now connect the external 5V supply to the **BOTTOM** rails: `+` to BOTTOM +, `−` to BOTTOM −. Check the polarity before switching it on.
 
-### Option A: Test in Wokwi Simulator First
-1. Build the `wokwi` firmware:
-   ```powershell
-   & "$env:USERPROFILE\.platformio\penv\Scripts\pio.exe" run -d firmware -e wokwi
-   ```
-2. Open [firmware/diagram.json](../firmware/diagram.json) in VS Code and run **Wokwi: Start Simulator**.
-3. Use the `gateA` / `gateB` slide switches (`GND` = detected), click **ultrasonic** (`HC-SR04`) and drag its distance slider `<= 15 cm` to simulate door presence, and adjust the **LDR** lux slider.
+| HC-SR04 pin | Connect to |
+| --- | --- |
+| `VCC` | **BOTTOM +** (5V). The HC-SR04 needs 5V |
+| `GND` | **BOTTOM −** |
+| `TRIG` | **GPIO 26** directly, no resistor |
+| `ECHO` | **Voltage divider** (below), then **GPIO 33** |
 
-### Option B: Upload & Test on Real ESP32
-1. Turn on the **external 5V servo supply**, then plug the **ESP32 USB cable** into your laptop.
-2. Upload using **PlatformIO** (not Arduino IDE):
-   - **VS Code:** Open [smart-house.code-workspace](../smart-house.code-workspace), choose **`env:esp32dev`** in the bottom bar, and click **Upload (`→`)**.
-   - **PowerShell (from repo root):**
-     ```powershell
-     & "$env:USERPROFILE\.platformio\penv\Scripts\pio.exe" run -d firmware -e esp32dev -t upload
-     ```
-   *(If it hangs on `Connecting........_____.....`, hold the **BOOT** button on the ESP32 until writing starts.)*
-3. Open the Serial Monitor (`115200` baud) via the **Plug icon (`🔌`)** in VS Code or:
-   ```powershell
-   & "$env:USERPROFILE\.platformio\penv\Scripts\pio.exe" device monitor -b 115200
-   ```
-4. Test each feature one at a time (type a command + press **Enter**):
-   - `status` — inspect live sensor readings (`gate`, `door`, `lamp`).
-   - `lamp on` / `lamp off` / `lamp auto` — verify White LED (`GPIO 25`) and `[LDR] average=...` readings (`GPIO 32`).
-   - `mode security` / `mode auto` — verify Red (`GPIO 4`) and Green (`GPIO 22`) LEDs, and place a hand/object `<= 15 cm` in front of the Door HC-SR04 (`GPIO 26`/`33`).
-   - `gate open` — servos (`GPIO 18`/`19`) swing open; trigger **Gate IR A** (`GPIO 34`) → **Gate IR B** (`GPIO 35`) → clear; after `1.5 s`, buzzer (`GPIO 23`) beeps for `1.5 s` and gate closes.
-   - `door open` — Door servo (`GPIO 21`) opens and auto-closes after `3 s`.
+The HC-SR04's `ECHO` outputs **5V**, which is too much for the ESP32. Two resistors cut it down to about 3.3V:
+
+```text
+  HC-SR04 ECHO ---[ 1 kΩ ]---+---[ 2 kΩ ]--- BOTTOM - (GND)
+                             |
+                          GPIO 33
+```
+
+1. Put the **1 kΩ** resistor from the ECHO wire's column to a free middle column (call it column M).
+2. Put the **2 kΩ** resistor from column M to the **−** rail.
+3. Jumper from column M to **GPIO 33**.
+
+If you have no 2 kΩ, use **two 1 kΩ in series** in its place: M → 1 kΩ → free column → 1 kΩ → GND.
+
+> [!CAUTION]
+> **Never** wire `ECHO` straight to GPIO 33. Also check that the 1 kΩ is on the ECHO side and the 2 kΩ is on the GND side; swapped, GPIO 33 gets too little voltage and never sees the echo.
+
+**Test passes when:** `status` shows
+- `"outside":false` with nothing in front, and
+- `"outside":true` while your hand is **15 cm or closer**.
+
+The door servo isn't connected yet, so nothing moves. That's expected.
+
+---
+
+## Stage 6: Servos (GPIO 18, 19 and 21). Connect them one at a time
+
+| Servo | Red (`+5V`) | Brown/black (`GND`) | Orange/yellow (signal) |
+| --- | --- | --- | :---: |
+| **Gate left** | **BOTTOM +** | **BOTTOM −** | **GPIO 18** |
+| **Gate right** | **BOTTOM +** | **BOTTOM −** | **GPIO 19** |
+| **Door** | **BOTTOM +** | **BOTTOM −** | **GPIO 21** |
+
+No resistors are needed. Connect **one servo**, test it, then add the next.
+
+**Test passes when:**
+- `gate open` swings the gate servos to 90°, and `gate close` brings them back.
+- `door open` swings the door servo to 90°. It closes by itself 3 s after the HC-SR04 is clear.
+- **The ESP32 does not reset when a servo moves.** If `[HOUSE] Ready...` reappears in Serial, it reset.
+
+**If the ESP32 resets or the USB disconnects when servos move:**
+- Check that the servo red wires are on the external 5V (BOTTOM +), not on the ESP32.
+- Check that the TOP − to BOTTOM − ground jumper is in place.
+- Check that the big capacitor sits on the BOTTOM rails with its stripe on −.
+
+Mount the servo horns **only after** the angles look right, so nothing pushes against a stop.
+
+---
+
+## Before every power-on: 30-second check
+
+- [ ] The TOP + (3.3V) and BOTTOM + (5V) rails are **not** connected anywhere.
+- [ ] The TOP − and BOTTOM − rails **are** connected.
+- [ ] The big capacitor's stripe is on **BOTTOM −**.
+- [ ] The LED's long leg is on the resistor side and its short leg goes to GND.
+- [ ] The LDR module and both IR modules take power from **3.3V** (TOP +).
+- [ ] HC-SR04 ECHO goes through **1 kΩ** to GPIO 33, with **2 kΩ** from GPIO 33 to GND.
+- [ ] All servo red wires are on **BOTTOM +** (external 5V), not on the ESP32.
+- [ ] Nothing is plugged into EN, VIN, TX/RX (GPIO 1/3) or GPIO 0, 2, 12 or 15.
+
+## Serial commands for testing
+
+| Command | What it does |
+| --- | --- |
+| `status` | Prints all sensor readings and states |
+| `lamp on` / `lamp off` / `lamp auto` | Controls the lamp LED |
+| `gate open` / `gate close` | Moves the gate servos |
+| `door open` / `door close` | Moves the door servo |
+| `mode auto` / `mode security` / `disarm` | Door mode and alarm |
+| `net info` | Wi-Fi and MQTT state |
+| `help` | Lists the commands |
