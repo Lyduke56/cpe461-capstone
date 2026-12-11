@@ -12,15 +12,14 @@ Every pin is defined in [firmware/include/config.h](../firmware/include/config.h
 
 | Component | ESP32 GPIO | Breadboard / Hardware Connection | Expected Behavior |
 | --- | :---: | --- | --- |
-| **Gate Left Servo** | `18` | Signal (orange/yellow) → GPIO `18`; **+5V & GND to external 5V 2A supply** | `0°` closed, `90°` open |
-| **Gate Right Servo** | `19` | Signal → GPIO `19`; **+5V & GND to external 5V 2A supply** | `180°` closed, `90°` open |
-| **Door Servo** | `21` | Signal → GPIO `21`; **+5V & GND to external 5V 2A supply** | `0°` closed, `90°` open |
+| **Gate Left Servo** | `18` | Signal (orange/yellow) → GPIO `18`; **+5V & GND to external 5V 2A supply** | `90°` closed, `180°` open |
+| **Gate Right Servo** | `19` | Signal → GPIO `19`; **+5V & GND to external 5V 2A supply** | `90°` closed, `0°` open |
+| **Door Servo** | `21` | Signal → GPIO `21`; **+5V & GND to external 5V 2A supply** | `90°` closed, `20°` open (70° inward) |
 | **Gate IR A** | `34` | Module digital `OUT` → GPIO `34` *(input-only, no internal pull-up)* | `LOW` = detected, `HIGH` = clear |
 | **Gate IR B** | `35` | Module digital `OUT` → GPIO `35` *(input-only, no internal pull-up)* | `LOW` = detected, `HIGH` = clear |
-| **Door Ultrasonic TRIG** | `26` | HC-SR04 `TRIG` ← GPIO `26` (`OUTSIDE_TRIG_PIN = 26`) | `10 µs` trigger pulse every `70 ms` |
-| **Door Ultrasonic ECHO** | `33` | HC-SR04 `ECHO` → `1 kΩ` / `2 kΩ` voltage divider → GPIO `33` (`OUTSIDE_ECHO_PIN = 33`) | `<= 15 cm` = detected (`outside: true`), `> 15 cm` = clear |
-| **Door Inside Sensor** | — | Disabled (`INSIDE_PIN = -1`) | Single-sensor Door setup (`inside: false`) |
-| **Lamp White LED** | `25` | GPIO `25` → `220 Ω` resistor → LED anode (`+`), cathode (`-`) → `GND` | Mirrors `lamp.on` |
+| **Door Ultrasonic TRIG** | `26` | HC-SR04 `TRIG` ← GPIO `26` (`DOOR_TRIG_PIN = 26`) | `10 µs` trigger pulse every `70 ms` |
+| **Door Ultrasonic ECHO** | `33` | HC-SR04 `ECHO` → `1 kΩ` / `2 kΩ` voltage divider → GPIO `33` (`DOOR_ECHO_PIN = 33`) | `<= 15 cm` = someone near (`near: true`), `> 15 cm` = clear |
+| **Lamp White LED** | `22` | GPIO `22` → `220 Ω` resistor → LED anode (`+`), cathode (`-`) → `GND` | Mirrors `lamp.on` |
 | **LDR Divider / AO** | `32` | `3.3V` → `10 kΩ` resistor → GPIO `32` junction → LDR → `GND` (or `AO`) | Higher ADC (`0–4095`) = darker |
 
 > [!CAUTION]
@@ -50,7 +49,7 @@ Every pin is defined in [firmware/include/config.h](../firmware/include/config.h
 
 ## 3. Stage 2 — PC-to-Hardware Test via USB Serial (No Wi-Fi Needed)
 
-Hardware logic runs independently of Wi-Fi/MQTT, so you can validate every servo, sensor, and LED over USB Serial first (there is no hardware buzzer; alarms are software-only) (physical buttons are disabled; manual open/close/disarm use the app or Serial).
+Hardware logic runs independently of Wi-Fi/MQTT, so you can validate every servo, sensor, and LED over USB Serial first (there is no hardware buzzer; the door visitor indicator is software-only) (physical buttons are disabled; open/close use the app or Serial).
 
 ### 3.1 Actuator & LED Test Commands
 Send one command per line in the Serial Monitor:
@@ -58,12 +57,13 @@ Send one command per line in the Serial Monitor:
 | Command | Expected Hardware Result |
 | --- | --- |
 | `status` | Prints current JSON for `gate`, `door`, and `lamp` |
-| `gate open` | Gate Left (`GPIO 18`) sweeps `0° → 90°`, Gate Right (`GPIO 19`) sweeps `180° → 90°`; prints `[GATE] CLOSED -> OPENING`, then `OPENING -> OPEN` |
-| `gate close` | Both gate servos sweep back (`0°` / `180°`) unless `Gate IR A` is blocked |
-| `door open` | Door servo (`GPIO 21`) sweeps `0° → 90°`; closes automatically `3 s` after the ultrasonic sensor clears (`> 15 cm`) |
-| `mode security` | `status` shows door `"mode":"SECURITY"`; door closes if open (no mode LEDs) |
-| `mode auto` | `status` shows door `"mode":"AUTO"` |
-| `lamp on` | White LED (`GPIO 25`) turns ON immediately |
+| `gate open` | Gate Left (`GPIO 18`) sweeps `90° → 180°`, Gate Right (`GPIO 19`) sweeps `90° → 0°` (both horns swing up); prints `[GATE] CLOSED -> OPENING`, then `OPENING -> OPEN` |
+| `gate close` | Both gate servos sweep back to `90°` unless `Gate IR A` is blocked |
+| `door open` | Door servo (`GPIO 21`) sweeps `90° → 20°` (70° inward) and stays open |
+| `door close` / `door lock` | Door servo returns to `90°` (locked) |
+| `mode security` | `status` shows door `"mode":"SECURITY"`; the door does not move (no mode LEDs) |
+| `mode normal` | `status` shows door `"mode":"NORMAL"` |
+| `lamp on` | White LED (`GPIO 22`) turns ON immediately |
 | `lamp off` | White LED turns OFF immediately |
 | `lamp auto` | Lamp returns to LDR threshold control |
 
@@ -73,17 +73,17 @@ Send one command per line in the Serial Monitor:
 ### 3.2 Breadboard Sensor Checks
 
 1. **Gate IR A (`GPIO 34`) & Gate IR B (`GPIO 35`):**
-   - Run `gate open`.
-   - Wave an object in front of **IR A**, then **IR B**, then clear **A** then **B**.
-   - Expected: after `1.5 s` clear delay (`GATE_CLEAR_DELAY_MS`), the gate enters `WARNING` for `1.5 s` (Serial `[GATE] OPEN -> WARNING`), then closes.
-   - Re-open with `gate open`, trigger **IR B** then **IR A**, and clear both → gate **stays open**.
-   - While closing, block **IR A** → gate immediately reopens and logs `GATE_OBSTRUCTION`.
+   - Blocking the sensors while the gate is closed does nothing (the gate only opens manually).
+   - After `gate open`, keep both sensors clear for at least `1 s`, then hold an object in front of **IR A or IR B** (the car parked).
+   - Expected: the gate enters `WARNING` right away for `1.5 s` (Serial `[GATE] OPEN -> WARNING`), then closes, even though the sensor stays blocked.
+   - Keep the sensor blocked and run `gate open` again (a parked car leaving) → gate **stays open**. Clear it for at least `1 s`, then block either sensor → it closes again.
+   - `gate close` works even while a sensor is blocked (there is no gateway sensor).
 2. **Door HC-SR04 Ultrasonic Sensor (`TRIG = GPIO 26`, `ECHO = GPIO 33`):**
-   - Run `mode auto`, place your hand/object `<= 15 cm` in front of the HC-SR04 → door opens immediately, then closes `3 s` after moving away (`> 15 cm`).
+   - Run `mode normal`, place your hand/object `<= 15 cm` in front of the HC-SR04 → `status` shows `"near":true`; the door does **not** move.
    - Run `mode security`, hold an object `<= 15 cm` in front of the HC-SR04 continuously:
-     - At `2 s`: `DOOR_VISITOR` event prints; door stays closed.
-     - At `10 s`: `INTRUDER_ALARM` prints (and is published to the app) and `status` shows `"alarm":true`. No buzzer or alarm LED — the alarm is software-only.
-     - Send `disarm` (or tap **Disarm** in the app) → alarm stops; run `mode auto` if needed.
+     - At `1 s`: one `DOOR_VISITOR` event prints and `status` shows `"visitor":true`; the door does not move.
+     - Move away for `2 s` → `"visitor":false`.
+   - `door open` / `door close` work in both modes, even with someone near.
 3. **LDR Calibration (`GPIO 32`):**
    - Run `lamp auto` and watch `[LDR] average=...` in Serial Monitor:
      - Note the average in normal room light and when covered/dark.
@@ -124,8 +124,7 @@ Once Serial tests pass, test Wi-Fi + MQTT directly from your PC without needing 
 
    # Door commands
    mosquitto_pub -h <PC_IP> -p 1883 -q 1 -t "smarthouse/<DEVICE_ID>/cmd/door" -m "mode_security"
-   mosquitto_pub -h <PC_IP> -p 1883 -q 1 -t "smarthouse/<DEVICE_ID>/cmd/door" -m "disarm"
-   mosquitto_pub -h <PC_IP> -p 1883 -q 1 -t "smarthouse/<DEVICE_ID>/cmd/door" -m "mode_auto"
+   mosquitto_pub -h <PC_IP> -p 1883 -q 1 -t "smarthouse/<DEVICE_ID>/cmd/door" -m "mode_normal"
    mosquitto_pub -h <PC_IP> -p 1883 -q 1 -t "smarthouse/<DEVICE_ID>/cmd/door" -m "open"
    mosquitto_pub -h <PC_IP> -p 1883 -q 1 -t "smarthouse/<DEVICE_ID>/cmd/door" -m "close"
 
@@ -142,7 +141,7 @@ Once Serial tests pass, test Wi-Fi + MQTT directly from your PC without needing 
 
 - [ ] Servos run on external `5V 2A` + `470 µF–1000 µF` capacitor + shared GND (plus `0.1 µF` on `3.3V`/`GND`); ESP32 never resets when all servos move together.
 - [ ] All sensor signals at ESP32 pins stay `<= 3.3V` and `GPIO 34`/`35` are driven by the Gate IR modules (not floating).
-- [ ] Gate `A -> B` closes after `1.5 s` + `1.5 s` `WARNING`; `B -> A` stays open; blocking `A` stops closing.
-- [ ] Door ultrasonic sensor triggers cleanly at `<= 15 cm` in `AUTO` and `SECURITY` (with `1 kΩ`/`2 kΩ` voltage divider on `ECHO` → `GPIO 33`).
+- [ ] Gate opens only manually; after `1 s` empty, a detection on `A` or `B` closes it after `1.5 s` `WARNING`; a car already parked when opened (leaving) keeps it open.
+- [ ] Door ultrasonic sensor reports `near` cleanly at `<= 15 cm` (and raises `visitor` in `SECURITY`) (with `1 kΩ`/`2 kΩ` voltage divider on `ECHO` → `GPIO 33`).
 - [ ] LDR `[LDR] average` values calibrated against `LAMP_ON_THRESHOLD` and `LAMP_OFF_THRESHOLD`.
 - [ ] PC `mosquitto_sub` / `mosquitto_pub` commands control the hardware and publish updated snapshots.

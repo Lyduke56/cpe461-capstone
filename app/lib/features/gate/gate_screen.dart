@@ -20,7 +20,7 @@ class GateScreen extends StatelessWidget {
     final last = warnings.isEmpty ? null : warnings.first;
     return FeaturePage(
       title: 'Smart gate',
-      subtitle: 'Manage driveway access and check the gateway sensors.',
+      subtitle: 'Open the gate for a car; it closes once the car is parked.',
       color: gateColor,
       children: [
         DeviceOverview(
@@ -39,7 +39,7 @@ class GateScreen extends StatelessWidget {
           ),
         SectionCard(
           title: 'Gate controls',
-          subtitle: 'The gateway sensor prevents closing onto an obstruction.',
+          subtitle: 'Opening is manual. The gate closes by itself when a parked car is detected.',
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -67,8 +67,8 @@ class GateScreen extends StatelessWidget {
           ),
         ),
         SectionCard(
-          title: 'Gateway sensors',
-          subtitle: 'Entry: A then B. Exit: B then A.',
+          title: 'Parking sensors',
+          subtitle: 'Two IR layers at the parking spot. Either one detecting a car closes the gate.',
           child: Wrap(
             spacing: 8,
             runSpacing: 8,

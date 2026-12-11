@@ -23,7 +23,8 @@ class Gate {
   void event(const char* code, const char* text, const char* level, uint32_t now);
   EventSink sink_;
   Source source_ = Source::Automatic;
-  int first_ = 0, pass_ = 0;
-  bool prevA_ = false, prevB_ = false, clearing_ = false;
+  // True once both IR layers read clear for GATE_ARM_MS while open; the next detection
+  // auto-closes. clearing_ tracks the current clear stretch that started at clearSince_.
+  bool armed_ = false, clearing_ = false;
   uint32_t clearSince_ = 0, warningSince_ = 0;
 };

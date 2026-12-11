@@ -51,9 +51,7 @@ bool UltrasonicInput::update(uint32_t n) {
 void Sensors::begin(uint32_t n) {
   a_.begin(cfg::GATE_A_PIN, cfg::IR_ACTIVE_LOW, false, n);
   b_.begin(cfg::GATE_B_PIN, cfg::IR_ACTIVE_LOW, false, n);
-  outside_.begin(cfg::OUTSIDE_TRIG_PIN, cfg::OUTSIDE_ECHO_PIN, n);
-  if (cfg::INSIDE_PIN >= 0)
-    inside_.begin(cfg::INSIDE_PIN, cfg::DOOR_ACTIVE_LOW, false, n);
+  door_.begin(cfg::DOOR_TRIG_PIN, cfg::DOOR_ECHO_PIN, n);
   pinMode(cfg::LDR_PIN, INPUT);
   analogReadResolution(12);
 }
@@ -61,7 +59,6 @@ Inputs Sensors::update(uint32_t n) {
   return {
       a_.update(n),
       b_.update(n),
-      outside_.update(n),
-      cfg::INSIDE_PIN >= 0 ? inside_.update(n) : false,
+      door_.update(n),
   };
 }

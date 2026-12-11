@@ -16,9 +16,8 @@ abstract final class Topics {
       auto = 'auto',
       on = 'on',
       off = 'off';
-  static const modeAuto = 'mode_auto',
+  static const modeNormal = 'mode_normal',
       modeSecurity = 'mode_security',
-      disarm = 'disarm',
       sync = 'sync';
   static const onlineValue = 'online', offlineValue = 'offline';
 }

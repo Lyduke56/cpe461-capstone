@@ -18,12 +18,12 @@ Revisit the library if event loss proves unacceptable. See the
 | Suffix | Full JSON example |
 | --- | --- |
 | status/gate | `{"state":"CLOSED","sensorA":false,"sensorB":false}` |
-| status/door | `{"state":"CLOSED","mode":"AUTO","alarm":false,"visitor":false,"outside":false,"inside":false}` |
+| status/door | `{"state":"CLOSED","mode":"NORMAL","visitor":false,"near":false}` |
 | status/lamp | `{"on":false,"mode":"AUTO","ldr":1834}` |
 | status/online | Plain text `online` or `offline` |
 
 Gate states: CLOSED, OPENING, OPEN, WARNING, CLOSING.
-Door states: CLOSED, OPENING, OPEN, CLOSING; modes: AUTO, SECURITY.
+Door states: CLOSED (shown as Locked), OPENING, OPEN, CLOSING; modes: NORMAL, SECURITY. `near` is the live door sensor reading; `visitor` is the Security-mode indicator.
 Lamp modes: AUTO, FORCED_ON, FORCED_OFF. LDR is a 12-bit ADC average (0–4095).
 
 Full snapshots are sent on changes, connect and sync. LDR changes alone are
@@ -42,13 +42,13 @@ also require a fresh complete snapshot following every app connection.
 | Suffix | Exact plain-text payloads |
 | --- | --- |
 | cmd/gate | open, close |
-| cmd/door | open, close, mode_auto, mode_security, disarm |
+| cmd/door | open, close (lock), mode_normal, mode_security (legacy mode_auto = mode_normal) |
 | cmd/lamp | auto, on, off |
 | cmd/system | sync |
 
 The app subscribes to `status/#` and `events`, waits for subscription confirmation,
 then sends sync. It never derives hardware state from a tap. Completion means a
-subsequent status matches the requested final state/mode/alarm, with a five-second
+subsequent status matches the requested final state/mode, with a five-second
 timeout. A refused/overridden command may time out without changing hardware.
 Repeated commands are absolute/idempotent, not toggle commands.
 
@@ -57,7 +57,7 @@ Serial commands use the same internal queue; buttons run on the hardware loop.
 
 ## Events (ESP32 → app, not retained, QoS 0)
 
-`{"feature":"door","level":"alert","code":"INTRUDER_ALARM","message":"Possible intruder at the door","uptime":123456,"source":"automatic"}`
+`{"feature":"door","level":"warning","code":"DOOR_VISITOR","message":"Someone is near your door","uptime":123456,"source":"automatic"}`
 
 feature: gate, door or lamp. level: info, warning or alert.
 uptime: unsigned milliseconds since boot, wrapping after about 49.7 days.
@@ -69,17 +69,15 @@ per five seconds, including Serial event output. State changes are not throttled
 | Feature | Code | Level | Meaning |
 | --- | --- | --- | --- |
 | gate | GATE_OPENED | info | Finished opening |
-| gate | GATE_ENTRY | info | Entry completed; warning/automatic closure begins |
+| gate | GATE_ENTRY | info | Car parked (IR A or B) after the garage was empty; warning/automatic closure begins |
 | gate | GATE_CLOSED | info | Finished closing |
-| gate | GATE_OBSTRUCTION | warning | Warning/closing interrupted by Sensor A |
-| gate | GATE_CLOSE_REFUSED | warning | Close requested while Sensor A is blocked |
-| door | DOOR_MODE_AUTO | info | Switched to Auto Door |
+| gate | GATE_OBSTRUCTION | warning | Reserved; not sent by the current firmware (no gateway sensor) |
+| gate | GATE_CLOSE_REFUSED | warning | Reserved; not sent by the current firmware (no gateway sensor) |
+| door | DOOR_MODE_NORMAL | info | Switched to Normal |
 | door | DOOR_MODE_SECURITY | info | Switched to Security |
 | door | DOOR_OPENED | info | Finished opening |
-| door | DOOR_CLOSED | info | Finished closing |
-| door | DOOR_VISITOR | info | Continuous outside detection reached two seconds |
-| door | INTRUDER_ALARM | alert | Unacknowledged outside detection reached ten seconds |
-| door | ALARM_DISARMED | info | Owner silenced alarm |
+| door | DOOR_CLOSED | info | Finished closing (door locked) |
+| door | DOOR_VISITOR | warning | Security mode: someone stayed near the door for one second (phone notification) |
 | lamp | LAMP_MODE_CHANGED | info | App/Serial changed lamp mode |
 | lamp | LAMP_NIGHT | info | Automatic lamp switched on |
 | lamp | LAMP_DAYLIGHT | info | Automatic lamp switched off |
@@ -89,8 +87,8 @@ per five seconds, including Serial event output. State changes are not throttled
 three-feature event schema unchanged. It does not change the door.
 
 Events are bounded live notifications, not an audit database. Pending events are
-discarded offline rather than replaying stale alarms. Queue overflow is logged.
-Current alarm/state is always recovered from the latest snapshot.
+discarded offline rather than replaying stale notifications. Queue overflow is logged.
+Current state is always recovered from the latest snapshot.
 
 ## Client IDs and transports
 
@@ -104,11 +102,10 @@ Device ID and endpoint belong in connection configuration, never feature logic.
 
 ## Door behavior decisions
 
-In AUTO, detected people override a manual close; reopening remains enabled.
-Changing to SECURITY closes an open door. Opening does not silently disarm a
-latched alarm. Only disarm (or the inside button during an alarm) clears it.
-Disarming acknowledges the current visit; another alarm requires a new visit.
-A visit ends after two seconds of outside clearance. Brief detection gaps reset
-the continuous detection timer but do not generate a second visitor notification.
-Owner openings in either mode close after both sensors remain clear for three
-seconds. A Security opening acknowledges the current visit.
+The door is manual: it only opens or locks (closes) on a command from the app,
+Serial or a button. The single HC-SR04 sensor never moves it, and a close is
+never refused. In NORMAL mode the sensor is only reported (`near`). In SECURITY
+mode, someone near the door continuously for one second sets `visitor` and sends
+one DOOR_VISITOR event; brief gaps restart that one-second timer. `visitor` clears
+after two seconds with nobody near, or when the mode changes. Changing mode never
+moves the door. There is no intruder alarm and no disarm command.

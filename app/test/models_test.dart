@@ -19,24 +19,30 @@ void main() {
       expect(result.sensorB, isFalse);
     }
   });
-  test('door modes, alarm and visit are distinct', () {
+  test('door states, modes, visitor and sensor parse', () {
     for (final state in DoorState.values) {
       for (final mode in DoorMode.values) {
         final d = DoorStatus.fromJson({
           'state': state.name.toUpperCase(),
           'mode': mode.name.toUpperCase(),
-          'alarm': true,
-          'visitor': false,
-          'outside': false,
-          'inside': true,
+          'visitor': true,
+          'near': false,
         });
         expect(d.state, state);
         expect(d.mode, mode);
-        expect(d.alarm, isTrue);
-        expect(d.visitor, isFalse);
-        expect(d.inside, isTrue);
+        expect(d.visitor, isTrue);
+        expect(d.near, isFalse);
       }
     }
+  });
+  test('legacy AUTO door mode reads as normal', () {
+    final d = DoorStatus.fromJson({
+      'state': 'CLOSED',
+      'mode': 'AUTO',
+      'visitor': false,
+    });
+    expect(d.mode, DoorMode.normal);
+    expect(d.near, isFalse);
   });
   test('all lamp modes and ADC boundaries parse', () {
     for (final name in ['AUTO', 'FORCED_ON', 'FORCED_OFF']) {
@@ -59,15 +65,15 @@ void main() {
     final time = DateTime(2026, 11, 28, 10, 30);
     final event = HouseEvent.fromJson({
       'feature': 'door',
-      'level': 'alert',
-      'code': 'INTRUDER_ALARM',
-      'message': 'Possible intruder at the door',
+      'level': 'warning',
+      'code': 'DOOR_VISITOR',
+      'message': 'Someone is near your door',
       'uptime': 123456,
       'source': 'automatic',
     }, receivedAt: time);
     expect(event.receivedAt, time);
     expect(event.uptime, 123456);
-    expect(event.level, 'alert');
+    expect(event.level, 'warning');
     expect(
       () => HouseEvent.fromJson({'feature': 'unknown', 'level': 'info'}),
       throwsFormatException,

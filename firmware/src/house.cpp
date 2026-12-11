@@ -36,11 +36,9 @@ void snapshot(bool force, uint32_t n, const Inputs& i) {
   g["sensorA"] = i.gateA;
   g["sensorB"] = i.gateB;
   d["state"] = door.stateName();
-  d["mode"] = door.security ? "SECURITY" : "AUTO";
-  d["alarm"] = door.alarm;
+  d["mode"] = door.modeName();
   d["visitor"] = door.visitor;
-  d["outside"] = i.outside;
-  d["inside"] = i.inside;
+  d["near"] = i.doorNear;
   l["on"] = lamp.on;
   l["mode"] = lamp.modeName();
   l["ldr"] = lamp.ldr;
@@ -99,7 +97,7 @@ void updateHouse() {
   if (g)
     gate.toggle(n, i);
   if (d)
-    door.toggle(n, i);
+    door.toggle(n);
   bool force = false;
   Command c;
   // Bounded processing keeps hardware updates responsive under message bursts.
@@ -116,7 +114,7 @@ void updateHouse() {
     if (c.feature == Feature::Gate)
       gate.command(c.action, c.source, n, i);
     if (c.feature == Feature::Door)
-      door.command(c.action, c.source, n, i);
+      door.command(c.action, c.source, n);
     if (c.feature == Feature::Lamp)
       lamp.command(c.action, c.source, n);
   }

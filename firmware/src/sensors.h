@@ -32,6 +32,6 @@ class Sensors {
   Inputs update(uint32_t now);
 
  private:
-  DebouncedInput a_, b_, inside_;
-  UltrasonicInput outside_;
+  DebouncedInput a_, b_;
+  UltrasonicInput door_;
 };

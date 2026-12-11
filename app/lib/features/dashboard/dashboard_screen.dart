@@ -50,17 +50,19 @@ class DashboardScreen extends StatelessWidget {
         title: 'Door',
         state: d.status == null
             ? 'Waiting for status'
-            : readable(d.status!.state.name),
+            : doorStateLabel(d.status!.state),
         detail: d.status == null
             ? 'Entry & security'
-            : d.status!.mode == DoorMode.security
-            ? 'Security mode'
-            : 'Automatic entry',
+            : d.status!.mode == DoorMode.normal
+            ? 'Normal mode'
+            : d.status!.visitor
+            ? 'Someone is near the door'
+            : 'Security mode',
         onDetails: () => onNavigate(2),
         action: ActionButton(
-          label: doorOpen ? 'Close Door' : 'Open Door',
+          label: doorOpen ? 'Lock Door' : 'Open Door',
           icon: Icons.door_front_door,
-          action: doorOpen ? d.close : d.open,
+          action: doorOpen ? d.lock : d.open,
           enabled: s.controlsEnabled && !d.pending,
         ),
         pending: d.pending,
@@ -107,7 +109,9 @@ class DashboardScreen extends StatelessWidget {
       eyebrow: 'HOME / OVERVIEW',
       color: houseInk,
       subtitle: 'Your home, at a glance.',
-      alert: d.status?.alarm == true ? AlarmCard(provider: d) : null,
+      alert: s.controlsEnabled && d.status?.visitor == true
+          ? const VisitorCard()
+          : null,
       children: [
         Row(
           children: [

@@ -37,12 +37,10 @@ void callback(char* t, byte* p, unsigned int len) {
       c.action = Action::Open;
     if (payload == "close")
       c.action = Action::Close;
-    if (payload == "mode_auto")
+    if (payload == "mode_normal" || payload == "mode_auto")
       c.action = Action::Auto;
     if (payload == "mode_security")
       c.action = Action::Security;
-    if (payload == "disarm")
-      c.action = Action::Disarm;
   } else if (name == topic("cmd/lamp")) {
     c.feature = Feature::Lamp;
     if (payload == "auto")

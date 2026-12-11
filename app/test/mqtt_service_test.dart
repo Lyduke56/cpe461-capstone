@@ -93,7 +93,7 @@ class TestBroker {
     );
     publish(
       Topics.doorStatus(deviceId),
-      '{"state":"CLOSED","mode":"AUTO","alarm":false,"visitor":false,"outside":false,"inside":false}',
+      '{"state":"CLOSED","mode":"NORMAL","visitor":false,"near":false}',
     );
     publish(
       Topics.lampStatus(deviceId),

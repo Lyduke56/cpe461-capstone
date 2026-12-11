@@ -38,8 +38,6 @@ void main() {
                 DoorMode.security,
                 true,
                 true,
-                true,
-                false,
               )
               ..lamp = const LampStatus(true, LampMode.forcedOn, 2800);
         await tester.pumpWidget(

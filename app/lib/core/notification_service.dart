@@ -34,7 +34,11 @@ class NotificationService {
     try {
       await _plugin.show(
         _id++,
-        alert ? 'House alarm' : 'House warning',
+        alert
+            ? 'House alarm'
+            : e.code == 'DOOR_VISITOR'
+            ? 'Door visitor'
+            : 'House warning',
         e.message,
         NotificationDetails(
           android: AndroidNotificationDetails(

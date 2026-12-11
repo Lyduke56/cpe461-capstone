@@ -65,8 +65,6 @@ void main() {
             DoorMode.security,
             false,
             true,
-            true,
-            false,
           )
           ..lamp = const LampStatus(true, LampMode.auto, 2800);
     service.events.addAll([
@@ -132,20 +130,17 @@ void main() {
       DoorState.closed,
       DoorMode.security,
       true,
-      false,
-      false,
-      false,
+      true,
     );
     service.refresh();
     await tester.pumpAndSettle();
-    await capture('alarm');
+    expect(find.text('Someone is near your door'), findsOneWidget);
+    await capture('visitor');
     service.broker = BrokerState.disconnected;
     service.houseOnline = false;
     service.door = const DoorStatus(
       DoorState.closed,
       DoorMode.security,
-      false,
-      false,
       false,
       false,
     );

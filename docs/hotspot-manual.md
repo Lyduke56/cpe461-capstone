@@ -28,7 +28,7 @@ Step-by-step guide for running the Smart House system over a **2.4 GHz mobile ho
 - **Hardware:**
   - SG90 servos powered from a **separate 5V 2A supply** with **common GND** shared with the ESP32 (plus a `470 µF–1000 µF` capacitor across servo `+5V`/`GND` and `0.1 µF` across `3.3V`/`GND`).
   - All ESP32 sensor inputs kept at **3.3V max** (GPIO `32`, `33`, `34`, `35`).
-  - Firmware is configured for **2 active-LOW Gate IR sensors** (`GPIO 34`/`35`), **1 Door HC-SR04 ultrasonic sensor** (`TRIG` = `GPIO 26`, `ECHO` = `GPIO 33` via `5V→3.3V` voltage divider, triggers at `<= 15 cm`, `INSIDE_PIN = -1`), and **1 Lamp LDR** (`GPIO 32`).
+  - Firmware is configured for **2 active-LOW Gate IR sensors** (`GPIO 34`/`35`), **1 Door HC-SR04 ultrasonic sensor** (`TRIG` = `GPIO 26`, `ECHO` = `GPIO 33` via `5V→3.3V` voltage divider, detects someone at `<= 15 cm`), and **1 Lamp LDR** (`GPIO 32`).
 
 ---
 
@@ -129,7 +129,7 @@ Type these commands (one per line, press Enter):
    flutter pub get
    flutter run
    ```
-   - Accept the notification permission prompt on Android 13+ so visitor/intruder alerts appear.
+   - Accept the notification permission prompt on Android 13+ so door visitor alerts appear.
 
 ### 4.2 Switch the app to `Local (Hotspot)`
 1. Connect the phone running the app to the **2.4 GHz hotspot**.
@@ -151,10 +151,10 @@ Type these commands (one per line, press Enter):
 
 Once both the ESP32 and App show **Connected** and **Online**:
 
-1. **Gate:** Tap **Open** in the app → both gate servos sweep to `90°`, then trigger Gate IR A → Gate IR B and clear both → after `1.5 s` clear delay + `1.5 s` `WARNING` state (shown in the app/Serial; no buzzer), the gate closes automatically.
+1. **Gate:** Tap **Open** in the app → both gate horns swing up (left servo to `180°`, right to `0°`), then park the car in front of Gate IR A or IR B (after the garage has been empty for `1 s`) → the gate shows `WARNING` for `1.5 s` (shown in the app/Serial; no buzzer) and closes automatically. The sensors never open the gate; it only opens from the app or Serial.
 2. **Door:**
-   - In **Auto** mode: trigger the Door sensor → door opens, then closes `3 s` after clear.
-   - Switch to **Security** mode (shown in the app): trigger the outside sensor continuously for `2 s` → `DOOR_VISITOR` notification; keep active `10 s` → `INTRUDER_ALARM` notification in the app (software alarm, no buzzer or alarm LED); tap **Disarm** in the app to clear it.
+   - Tap **Open Door** and **Lock Door**: the door opens 70° inward and locks again. The sensor never moves the door.
+   - Switch to **Security** mode: hold your hand within `15 cm` of the door sensor for `1 s` → "Door visitor" notification and the "Someone is near your door" banner. Move away for `2 s` and the banner clears. In **Normal** mode the app only shows the live "Someone near" sensor badge.
 3. **Lamp:** Test **On** / **Off** / **Auto** in the app, then cover/uncover the LDR in **Auto** mode and verify updates appear in the app within ~`2 s`.
 4. **Offline test:** Turn off mobile data on the hotspot phone and repeat controls—everything should continue working.
 
@@ -169,5 +169,5 @@ Once both the ESP32 and App show **Connected** and **Online**:
 | `start.ps1` fails on port `1883` | Windows Mosquitto service already running on `1883` | Stop the Windows `mosquitto` service (`Stop-Service mosquitto`), then re-run `.\local-broker\start.ps1`. |
 | App says **Connected** to broker, but house stays **Offline** / controls disabled | `DEVICE_ID` mismatch, or ESP32 is pointed at old laptop IP | Check `net info` in Serial Monitor; verify `DEVICE_ID` matches in `secrets.h` and app Settings; run `broker <LAPTOP_IP>` in Serial if IP changed. |
 | App or ESP32 configured with `127.0.0.1` or `192.168.43.1` | Loopback or phone gateway IP used instead of laptop IP | Run `ipconfig` on the **laptop** and use the laptop's Wi-Fi IPv4 address. |
-| Door opens or alarms randomly on its own | Loose `TRIG`/`ECHO` wire, missing voltage divider, or object within `15 cm` | Confirm `TRIG` (`GPIO 26`), `ECHO` (`GPIO 33` via `1 kΩ`/`2 kΩ` divider), `5V` `VCC`, and `GND` are firmly wired, and nothing is within `15 cm` (`DOOR_DETECT_CM` in [config.h](file:///c:/Users/ASUS/Desktop/bartobalay/cpe461-capstone/firmware/include/config.h)). |
+| Door visitor alerts or "Someone near" flicker on their own | Loose `TRIG`/`ECHO` wire, missing voltage divider, or object within `15 cm` | Confirm `TRIG` (`GPIO 26`), `ECHO` (`GPIO 33` via `1 kΩ`/`2 kΩ` divider), `5V` `VCC`, and `GND` are firmly wired, and nothing is within `15 cm` (`DOOR_DETECT_CM` in [config.h](file:///c:/Users/ASUS/Desktop/bartobalay/cpe461-capstone/firmware/include/config.h)). |
 | Power brownout / ESP32 resets when gate or door moves | Servos powered from ESP32 3.3V/5V pin | Power all 3 servos from the **external 5V 2A supply** with shared GND and `470 µF–1000 µF` capacitor. |

@@ -1,6 +1,6 @@
 # CPE461 Smart House
 
-One ESP32 controls a two-panel gate, an Auto/Security door and an automatic lamp
+One ESP32 controls a two-panel gate, a manual door with a Security visitor indicator and an automatic lamp
 post. The Flutter Android app monitors the house and sends absolute commands.
 Hardware continues working through sensors and Serial when networking is down.
 
@@ -148,14 +148,14 @@ Its configuration points to firmware/.pio/build/wokwi/firmware.bin and .elf.
 The slide switches (`gateA` / `gateB`) simulate LOW-active Gate IR sensors; select the
 GND position for detected. Both side contacts are driven, including GPIO 34 and
 35 which have no internal pull-ups. The Door uses `ultrasonic` (`wokwi-hc-sr04`:
-`TRIG` on GPIO 26, `ECHO` on GPIO 33; detected when distance `<= 15 cm`), and the
+`TRIG` on GPIO 26, `ECHO` on GPIO 33; someone is near when distance `<= 15 cm`), and the
 photoresistor (`ldr:AO`) feeds GPIO 32. Use the photoresistor and ultrasonic
 distance controls to vary light and door presence.
 
 Servos use explicitly allocated timer 0 (channels 0, 1 and 8). There is no
-hardware buzzer: the intruder alarm and the gate's pre-close warning are signalled
+hardware buzzer: the door visitor indicator and the gate's pre-close warning are signalled
 in software only, as MQTT events/status (phone notifications in the app) and Serial
-logs. There are no Auto/Security mode LEDs either; the door mode and alarm state are
+logs. There are no Normal/Security mode LEDs either; the door mode and visitor state are
 shown in the app and by `status`.
 
 Placeholders let the firmware compile without credentials. AWS intentionally
@@ -176,10 +176,9 @@ are case-insensitive, one per line:
 gate open
 gate close
 door open
-door close
-mode auto
+door close   (same as: door lock)
+mode normal
 mode security
-disarm
 lamp auto
 lamp on
 lamp off
@@ -205,8 +204,8 @@ the selected profile. Connection feedback reports broker/device readiness and
 errors, and missing certificate assets are reported in Cloud.
 
 Home shows broker/device availability, quick controls, device shortcuts and recent
-activity. Feature screens group status, controls, sensors, mode guidance and alarm
-disarming. Activity holds the newest 200 events from this app session, with device
+activity. Feature screens group status, controls, sensors, mode guidance and the door
+visitor banner. Activity holds the newest 200 events from this app session, with device
 and severity filters and confirmation before clearing history. Controls require
 a connected broker, online house and all three feature statuses. Commands wait
 for a new matching status and time out after five seconds.
@@ -255,15 +254,14 @@ Every GPIO is centralized in [firmware/include/config.h](firmware/include/config
 | --- | --- | --- |
 | Gate left servo | 18 | Signal; separate 5V power |
 | Gate right servo | 19 | Signal; mirrored angles |
-| Door servo | 21 | Signal; remains attached to hold shut |
+| Door servo | 21 | Signal; opens 70° inward and locks only on command |
 | Gate IR A | 34 | Module digital OUT; LOW = detected (input-only, no pull-up) |
 | Gate IR B | 35 | Module digital OUT; LOW = detected (input-only, no pull-up) |
-| Door ultrasonic TRIG | 26 | HC-SR04 `TRIG` output (`OUTSIDE_TRIG_PIN = 26`) |
+| Door ultrasonic TRIG | 26 | HC-SR04 `TRIG` output (`DOOR_TRIG_PIN = 26`) |
 | Door ultrasonic ECHO | 33 | HC-SR04 `ECHO` via `5V→3.3V` voltage divider (`1 kΩ` / `2 kΩ`); detected `<= 15 cm` |
-| Inside door sensor | — | Disabled (`INSIDE_PIN = -1`); single-sensor Door setup |
 | Gate button | — | Disabled (`GATE_BUTTON_PIN = -1`); manual control via app/Serial |
-| Door button | — | Disabled (`DOOR_BUTTON_PIN = -1`); manual control/disarm via app/Serial |
-| Lamp white LED | 25 | GPIO → 220Ω → anode; cathode to GND |
+| Door button | — | Disabled (`DOOR_BUTTON_PIN = -1`); manual control via app/Serial |
+| Lamp white LED | 22 | GPIO → 220Ω → anode; cathode to GND |
 | LDR divider / AO | 32 | ADC1 input; 0–3.3V only |
 
 Use GPIO labels, not physical header positions; the simulated board has a
@@ -294,10 +292,10 @@ GPIO36/divider junction → LDR → GND. Reversing the divider changes polarity.
 - Copy the same thresholds/polarity to the app defaults for the display.
 - Tune each FC-51 potentiometer for the actual toy car/figure distance.
   Confirm idle HIGH and detected LOW at the ESP32 input, not just the module LED.
-- Position Gate A at the gateway and Gate B about one car length inside.
+- Mount Gate IR A and IR B inside the garage, aimed at the parking spot (two layers of the same sensor; either one detecting a parked car closes the gate).
   Verify A→B for entry and B→A for exit.
 - Calibrate servo angles mechanically before fastening panels. Avoid forcing
-  an SG90 against a stop. Default mirrored gate angles are 0/180 closed, 90/90 open.
+  an SG90 against a stop. Gate angles are 90/90 closed, 180 (left) / 0 (right) open (both horns swing up).
 
 ## Verification
 

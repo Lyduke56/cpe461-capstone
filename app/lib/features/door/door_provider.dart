@@ -7,13 +7,11 @@ class DoorProvider extends FeatureController {
   DoorStatus? get status => service.door;
   Future<void> open() =>
       run('door', Topics.open, () => status?.state == DoorState.open);
-  Future<void> close() =>
+  Future<void> lock() =>
       run('door', Topics.close, () => status?.state == DoorState.closed);
   Future<void> mode(DoorMode mode) => run(
     'door',
-    mode == DoorMode.auto ? Topics.modeAuto : Topics.modeSecurity,
+    mode == DoorMode.normal ? Topics.modeNormal : Topics.modeSecurity,
     () => status?.mode == mode,
   );
-  Future<void> disarm() =>
-      run('door', Topics.disarm, () => status?.alarm == false);
 }

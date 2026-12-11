@@ -2,14 +2,14 @@
 
 This guide matches the hardware we actually use:
 
-- **Lamp:** 1 white LED (GPIO 25) and 1 LDR module (GPIO 32)
+- **Lamp:** 1 white LED (GPIO 22) and 1 LDR module (GPIO 32)
 - **Gate:** 2 IR obstacle modules (GPIO 34 and 35) and 2 servos (GPIO 18 and 19)
 - **Door:** 1 HC-SR04 ultrasonic sensor (GPIO 26 and 33) and 1 servo (GPIO 21)
-- **Not used:** buzzer, green Auto LED, red Security LED. Alarms show in Serial and the app only.
+- **Not used:** buzzer, green/red mode LEDs. The door visitor indicator shows in Serial and the app only.
 
 **Rule for every stage:** wire with the USB cable **unplugged** and the 5V supply **off**. Then plug in and run the test. Do not move to the next stage until the test passes. If a test fails, the mistake is in the wiring you just added.
 
-Always use the **printed pin labels** on the ESP32 (`D25`, `25`, `GPIO25`), never a count of header positions.
+Always use the **printed pin labels** on the ESP32 (`D22`, `22`, `GPIO22`), never a count of header positions.
 
 ---
 
@@ -42,10 +42,10 @@ Resistor colours are for 4-band resistors. If yours have 5 bands, check them wit
  ---------       -----------------------------------       ---------------------
  3V3         ->  TOP + rail     (3.3V for the sensors)
  GND         ->  TOP - rail
- GPIO 25     ->  Lamp LED long leg                         220 Ω resistor
+ GPIO 22     ->  Lamp LED long leg                         220 Ω resistor
  GPIO 32     <-  LDR module AO (or DO if the module has no AO)
- GPIO 34     <-  IR sensor A  OUT   (outer, at the gateway)
- GPIO 35     <-  IR sensor B  OUT   (inner, 1 car length in)
+ GPIO 34     <-  IR sensor A  OUT   (parking spot, layer 1)
+ GPIO 35     <-  IR sensor B  OUT   (parking spot, layer 2)
  GPIO 26     ->  HC-SR04 TRIG
  GPIO 33     <-  HC-SR04 ECHO                              1 kΩ + 2 kΩ divider
  GPIO 18     ->  Gate LEFT servo  orange wire
@@ -57,7 +57,7 @@ Resistor colours are for 4-band resistors. If yours have 5 bands, check them wit
  TOP - rail  <-> BOTTOM - rail    (shared ground: REQUIRED)
  TOP + rail  X   BOTTOM + rail    (NEVER connect these)
 
- Leave EMPTY: GPIO 0, 1, 2, 3, 4, 6-11, 12, 15, 22, 23, EN, VIN/5V
+ Leave EMPTY: GPIO 0, 1, 2, 3, 4, 6-11, 12, 15, 23, 25, EN, VIN/5V
 ```
 
 ```text
@@ -122,16 +122,16 @@ If the board stops printing or gets warm, something is shorting 3.3V to GND. Unp
 
 ---
 
-## Stage 2: Lamp LED (GPIO 25)
+## Stage 2: Lamp LED (GPIO 22)
 
 ```text
-  ESP32 GPIO 25 --- jumper ---[ 220 Ω ]---+--- LED long leg (+)
+  ESP32 GPIO 22 --- jumper ---[ 220 Ω ]---+--- LED long leg (+)
                                           |
                                 LED short leg (-) --- TOP - rail (GND)
 ```
 
 1. Put the **220 Ω** resistor across two free columns, for example column 10 and column 14.
-2. Jumper from **GPIO 25** to the resistor's first column (10).
+2. Jumper from **GPIO 22** to the resistor's first column (10).
 3. Put the LED's **long leg** in the resistor's other column (14), and the **short leg** in a **different** free column (15).
 4. Jumper from the short leg's column (15) to the **TOP −** rail.
 
@@ -142,8 +142,8 @@ Each column of 5 holes is connected underneath. The two LED legs must **not** sh
 - `lamp off` turns it off.
 - Then type `lamp auto` to give control back to the LDR.
 
-**If it doesn't light:** move the GPIO 25 jumper to the **3V3** pin for a moment.
-- If it lights there, the LED is fine and the GPIO 25 jumper is in the wrong pin or column.
+**If it doesn't light:** move the GPIO 22 jumper to the **3V3** pin for a moment.
+- If it lights there, the LED is fine and the GPIO 22 jumper is in the wrong pin or column.
 - If it doesn't, the LED is backwards or not grounded.
 - If it lights but is very dim, replace the 220 Ω with **100 Ω**. White LEDs are dim on 3.3V.
 
@@ -202,8 +202,8 @@ With `DO`, the app and Serial show only about 0 or 4095, not a real brightness v
 
 | Module | `VCC` | `GND` | `OUT` |
 | --- | --- | --- | :---: |
-| **IR A** (outer, at the gateway) | **TOP +** (3.3V) | **TOP −** | **GPIO 34** |
-| **IR B** (inner, about 1 car length inside) | **TOP +** (3.3V) | **TOP −** | **GPIO 35** |
+| **IR A** (parking spot, layer 1) | **TOP +** (3.3V) | **TOP −** | **GPIO 34** |
+| **IR B** (parking spot, layer 2) | **TOP +** (3.3V) | **TOP −** | **GPIO 35** |
 
 No resistors are needed.
 
@@ -254,8 +254,8 @@ If you have no 2 kΩ, use **two 1 kΩ in series** in its place: M → 1 kΩ → 
 > **Never** wire `ECHO` straight to GPIO 33. Also check that the 1 kΩ is on the ECHO side and the 2 kΩ is on the GND side; swapped, GPIO 33 gets too little voltage and never sees the echo.
 
 **Test passes when:** `status` shows
-- `"outside":false` with nothing in front, and
-- `"outside":true` while your hand is **15 cm or closer**.
+- `"near":false` with nothing in front, and
+- `"near":true` while your hand is **15 cm or closer**.
 
 The door servo isn't connected yet, so nothing moves. That's expected.
 
@@ -272,8 +272,8 @@ The door servo isn't connected yet, so nothing moves. That's expected.
 No resistors are needed. Connect **one servo**, test it, then add the next.
 
 **Test passes when:**
-- `gate open` swings the gate servos to 90°, and `gate close` brings them back.
-- `door open` swings the door servo to 90°. It closes by itself 3 s after the HC-SR04 is clear.
+- `gate open` swings both gate horns up (left servo to 180°, right to 0°), and `gate close` brings both back to 90°.
+- `door open` swings the door 70° inward (servo 90° → 20°) and it stays open. `door close` (or `door lock`) locks it again. The HC-SR04 never moves the door.
 - **The ESP32 does not reset when a servo moves.** If `[HOUSE] Ready...` reappears in Serial, it reset.
 
 **If the ESP32 resets or the USB disconnects when servos move:**
@@ -303,7 +303,7 @@ Mount the servo horns **only after** the angles look right, so nothing pushes ag
 | `status` | Prints all sensor readings and states |
 | `lamp on` / `lamp off` / `lamp auto` | Controls the lamp LED |
 | `gate open` / `gate close` | Moves the gate servos |
-| `door open` / `door close` | Moves the door servo |
-| `mode auto` / `mode security` / `disarm` | Door mode and alarm |
+| `door open` / `door close` / `door lock` | Opens or locks the door |
+| `mode normal` / `mode security` | Door mode (Security = visitor indicator) |
 | `net info` | Wi-Fi and MQTT state |
 | `help` | Lists the commands |

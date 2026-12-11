@@ -11,22 +11,19 @@ void line(String text) {
   c.source = Source::Serial;
   if (text == "help") {
     Serial.println(
-        "gate open|close; door open|close; mode auto|security; disarm; lamp auto|on|off; status; "
+        "gate open|close; door open|close|lock; mode normal|security; lamp auto|on|off; status; "
         "net info; broker <ip>; broker port <1..65535>; broker reset; help");
     return;
   }
   if (text == "gate open" || text == "gate close") {
     c.feature = Feature::Gate;
     c.action = text.endsWith("open") ? Action::Open : Action::Close;
-  } else if (text == "door open" || text == "door close") {
+  } else if (text == "door open" || text == "door close" || text == "door lock") {
     c.feature = Feature::Door;
     c.action = text.endsWith("open") ? Action::Open : Action::Close;
-  } else if (text == "mode auto" || text == "mode security") {
+  } else if (text == "mode normal" || text == "mode auto" || text == "mode security") {
     c.feature = Feature::Door;
-    c.action = text.endsWith("auto") ? Action::Auto : Action::Security;
-  } else if (text == "disarm") {
-    c.feature = Feature::Door;
-    c.action = Action::Disarm;
+    c.action = text.endsWith("security") ? Action::Security : Action::Auto;
   } else if (text == "lamp auto" || text == "lamp on" || text == "lamp off") {
     c.feature = Feature::Lamp;
     c.action = text.endsWith("auto") ? Action::Auto

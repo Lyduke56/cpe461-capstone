@@ -6,7 +6,6 @@ enum class Action {
   Close,
   Auto,
   Security,
-  Disarm,
   On,
   Off,
   Sync,
@@ -24,9 +23,8 @@ struct Command {
   char value[96] = {};
 };
 struct Inputs {
-  bool gateA, gateB, outside, inside;
-  Inputs(bool a = false, bool b = false, bool o = false, bool i = false)
-      : gateA(a), gateB(b), outside(o), inside(i) {}
+  bool gateA, gateB, doorNear;  // doorNear: the single HC-SR04 door sensor sees someone
+  Inputs(bool a = false, bool b = false, bool d = false) : gateA(a), gateB(b), doorNear(d) {}
 };
 using TransitionSink = void (*)(Feature, const char*, const char*);
 using EventSink = void (*)(Feature, const char*, const char*, const char*, Source, uint32_t);
